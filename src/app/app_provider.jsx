@@ -21,7 +21,7 @@ export function AppProvider({ children, adapter }) {
     const [services] = useState(() => {
         const session = createSession({ storage: browserSessionStorage() });
         const http = createHttpClient({
-            getCredentials: session.getCredentials,
+            session,
             onUnauthorized: () => session.end('Sua sessão terminou. Entre novamente para continuar.'),
             adapter,
         });

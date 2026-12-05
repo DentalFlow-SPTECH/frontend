@@ -45,6 +45,8 @@ function seed() {
         equipment: [{ id: 1, clinicId: 1, name: 'Autoclave 21 L', description: 'Esterilização', acquisitionValue: 8500, usefulLifeUses: 6000, completedUses: 2310, costPerUse: 1.4167, active: true }],
         dailyMaps: [],
         createdUsers: [],
+        tokens: new Map(),
+        refreshUser: null,
         nextId: 500,
     };
 }
@@ -63,6 +65,17 @@ const dashboard = (dentistId = null) => ({
     alerts: [{ code: 'HIGH_NO_SHOW_RATE', severity: 'WARNING', title: 'Faltas acima do esperado', message: '12,5% das consultas do mês tiveram falta.', value: 12.5, threshold: 10 }],
 });
 
+const publicUser = user => ({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel });
+
+// JWT falso com iat/exp de verdade (o cliente lê a duração do payload); a assinatura não é conferida.
+function issueSession(db, user) {
+    const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const iat = Math.floor(now.getTime() / 1000);
+    const accessToken = `${part({ alg: 'HS256' })}.${part({ sub: user.login, iat, exp: iat + 900, n: db.nextId++ })}.teste`;
+    db.tokens.set(accessToken, user);
+    return { accessToken, tokenType: 'Bearer', expiresAt: new Date(now.getTime() + 900_000).toISOString(), user: publicUser(user) };
+}
+
 const ok = (data, status = 200) => ({ status, body: { status, message: 'ok', data, timestamp: `${today}T09:40:00` } });
 const fail = (status, code, message) => ({ status, body: { code, status, message, cause: null } });
 const dentistOnly = path => /^\/(user|dashboard|daily-map|inventory)/.test(path);
@@ -78,7 +91,7 @@ function totalsOf(map) {
 
 function handle(db, method, path, query, body, user) {
     if (path === '/auth/me')
-        return ok({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel });
+        return ok(publicUser(user));
     if (user.accessLevel !== 'DENTISTA' && (dentistOnly(path) || dentistWrite(method, path)))
         return fail(403, 'AUTH002', 'Acesso n�o permitido para este perfil.');
     let match;
@@ -222,12 +235,26 @@ export async function useFakeApi(page, { clock = true } = {}) {
         const request = route.request();
         const url = new URL(request.url());
         const path = url.pathname.replace(/^.*\/dentalflow-api\/v1/, '');
+        const body = request.postData() ? JSON.parse(request.postData()) : null;
+        const reply = result => route.fulfill({ status: result.status, contentType: 'application/json', body: result.body === undefined ? '' : JSON.stringify(result.body) });
+        // Sessão como na API real: token de acesso no cabeçalho Bearer e renovação pelo "cookie" (aqui, estado do teste).
+        if (path === '/auth/login') {
+            const found = users.find(item => item.login === body?.login && item.password === body?.password);
+            if (!found)
+                return reply(fail(401, 'AUTH003', 'Usuário ou senha inválidos.'));
+            db.refreshUser = found;
+            return reply(ok(issueSession(db, found)));
+        }
+        if (path === '/auth/refresh')
+            return reply(db.refreshUser ? ok(issueSession(db, db.refreshUser)) : fail(401, 'AUTH005', 'Sua sessão terminou. Entre novamente.'));
+        if (path === '/auth/logout') {
+            db.refreshUser = null;
+            return reply({ status: 204 });
+        }
         const [scheme, token] = (request.headers().authorization ?? '').split(' ');
-        const [login, password] = scheme === 'Basic' ? Buffer.from(token, 'base64').toString().split(':') : [];
-        const user = users.find(item => item.login === login && item.password === password);
+        const user = scheme === 'Bearer' ? db.tokens.get(token) : null;
         if (!user)
             return route.fulfill({ status: 401, body: '' });
-        const body = request.postData() ? JSON.parse(request.postData()) : null;
         const result = handle(db, request.method(), path, url.searchParams, body, user);
         await route.fulfill({ status: result.status, contentType: 'application/json', body: JSON.stringify(result.body) });
     });

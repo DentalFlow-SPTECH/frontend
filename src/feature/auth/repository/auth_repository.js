@@ -1,26 +1,27 @@
 import { idleLimit } from '../../../data/session.js';
 
-// Login por GET /auth/me com HTTP Basic. Não existe rota de logout: sair apaga as credenciais guardadas.
+// Login em POST /auth/login: a API devolve o token de acesso e grava o cookie de renovação.
+// A senha não fica guardada em lugar nenhum depois do envio.
 export function createAuthRepository({ api, session, lookups }) {
     return {
         async signIn(login, password) {
-            const credentials = { login: login.trim().toLowerCase(), password };
-            const user = await api.me(credentials);
+            const data = await api.auth.login({ login: login.trim().toLowerCase(), password });
             lookups.invalidate();
-            session.start(credentials, user);
-            return user;
+            session.start(data);
+            return data.user;
         },
+        // Encerra na hora no navegador e avisa a API para revogar o cookie (sem esperar a resposta).
         signOut() {
             lookups.invalidate();
             session.end('', 'signed_out');
+            api.auth.logout().catch(() => {});
         },
-        // Sessão reaberta depois do F5: confirma na API que o acesso continua válido.
+        // Sessão reaberta depois do F5: pede um token novo com o cookie de renovação.
         async revalidate() {
-            const credentials = session.getCredentials();
-            if (!credentials || !session.getSnapshot().restored)
+            if (!session.getSnapshot().restored)
                 return;
             try {
-                session.refresh(await api.me(credentials));
+                await api.auth.refresh();
             }
             catch (error) {
                 if (error.status === 401)
@@ -30,18 +31,21 @@ export function createAuthRepository({ api, session, lookups }) {
         // Uso da tela: renova a sessão ou, se passou do limite sem uso, encerra.
         activity() {
             if (session.idleFor() > idleLimit) {
-                lookups.invalidate();
-                session.expireForInactivity();
+                this.expire();
                 return false;
             }
             session.touch();
             return true;
         },
         checkIdle() {
-            if (session.user() && session.idleFor() > idleLimit) {
-                lookups.invalidate();
-                session.expireForInactivity();
-            }
+            if (session.user() && session.idleFor() > idleLimit)
+                this.expire();
+        },
+        // Inatividade: também revoga o cookie, para a sessão não poder ser retomada por outra aba.
+        expire() {
+            lookups.invalidate();
+            session.expireForInactivity();
+            api.auth.logout().catch(() => {});
         },
     };
 }

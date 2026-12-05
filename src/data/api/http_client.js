@@ -16,6 +16,7 @@ export class ApiError extends Error {
 const defaultMessages = {
     0: 'Não foi possível falar com o servidor. Verifique a conexão e tente de novo.',
     401: 'Usuário ou senha incorretos, ou a sessão terminou. Entre novamente.',
+    429: 'Muitas tentativas de entrada. Aguarde alguns minutos e tente de novo.',
     403: 'Seu perfil não tem acesso a esta área.',
     404: 'Não encontramos este registro.',
     500: 'Algo deu errado do nosso lado. Tente de novo em instantes.',
@@ -38,19 +39,62 @@ export function toApiError(error) {
     return new ApiError({ code, status, message, detail: body.cause ?? null });
 }
 
-export function createHttpClient({ getCredentials, onUnauthorized, baseURL = apiBaseUrl, adapter } = {}) {
-    // X-Requested-With faz o Spring responder 401 sem WWW-Authenticate, evitando a janela de login do navegador.
-    const http = axios.create({ baseURL, adapter, timeout: 20000, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-    http.interceptors.request.use(config => {
-        const credentials = getCredentials?.();
-        if (!config.auth && credentials)
-            config.auth = { username: credentials.login, password: credentials.password };
+// `session` precisa de accessToken(), canRenew() e renewed(data); sem ele as chamadas saem sem token.
+// O token é renovado antes de vencer e, se a API recusar com 401, o cliente renova uma vez e repete a chamada.
+// A renovação é única por vez: duas chamadas ao mesmo tempo não gastam o mesmo cookie (a API trataria como roubo).
+export function createHttpClient({ session, onUnauthorized, baseURL = apiBaseUrl, adapter } = {}) {
+    // X-Requested-With é exigido pela API nas rotas que leem o cookie de renovação.
+    const http = axios.create({ baseURL, adapter, timeout: 20000, withCredentials: true, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+    let renewing = null;
+    http.renewSession = () => {
+        renewing ??= http.post('/auth/refresh', null, { skipAuth: true })
+            .then(data => {
+                session?.renewed(data);
+                return data;
+            })
+            .finally(() => { renewing = null; });
+        return renewing;
+    };
+
+    http.interceptors.request.use(async config => {
+        if (config.skipAuth || !session)
+            return config;
+        if (!session.accessToken() && session.canRenew()) {
+            try {
+                await http.renewSession();
+            }
+            catch (error) {
+                // Sem conexão a chamada segue e falha sozinha; 401 aqui significa sessão encerrada.
+                if (error.status === 401) {
+                    onUnauthorized?.(error);
+                    throw error;
+                }
+            }
+        }
+        const token = session.accessToken(0);
+        if (token)
+            config.headers.Authorization = `Bearer ${token}`;
         return config;
     });
-    http.interceptors.response.use(response => response.data?.data, error => {
+    http.interceptors.response.use(response => response.data?.data, async error => {
         const apiError = toApiError(error);
-        if (apiError.status === 401 && !error?.config?.signingIn)
-            onUnauthorized?.(apiError);
+        const config = error?.config;
+        if (apiError.status !== 401 || !config || config.skipAuth || config.signingIn)
+            return Promise.reject(apiError);
+        if (!config.retried && session?.canRenew()) {
+            try {
+                await http.renewSession();
+            }
+            catch (renewError) {
+                if (renewError.status !== 401)
+                    return Promise.reject(renewError);
+                onUnauthorized?.(apiError);
+                return Promise.reject(apiError);
+            }
+            // A repetição passa de novo por aqui com `retried`: um segundo 401 encerra a sessão.
+            return http.request({ ...config, retried: true });
+        }
+        onUnauthorized?.(apiError);
         return Promise.reject(apiError);
     });
     return http;

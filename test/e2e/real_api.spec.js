@@ -38,7 +38,11 @@ test('recepção cadastra paciente, agenda, confirma e a API recusa o painel', a
     await panel.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.getByText(/confirmada/).first()).toBeVisible();
     await expect(panel.getByRole('button', { name: 'Iniciar atendimento' })).toBeVisible();
-    const response = await page.evaluate(async () => (await fetch('/dentalflow-api/v1/dashboard?year=2026&month=10', { headers: { 'X-Requested-With': 'XMLHttpRequest', Authorization: `Basic ${btoa('carla:senha123')}` } })).status);
+    const response = await page.evaluate(async password => {
+        const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' };
+        const login = await (await fetch('/dentalflow-api/v1/auth/login', { method: 'POST', headers, body: JSON.stringify({ login: 'carla', password }) })).json();
+        return (await fetch('/dentalflow-api/v1/dashboard?year=2026&month=10', { headers: { ...headers, Authorization: `Bearer ${login.data.accessToken}` } })).status;
+    }, process.env.E2E_PASSWORD ?? 'senha123');
     expect(response).toBe(403);
 });
 

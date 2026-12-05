@@ -6,7 +6,7 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 
 | Área | Perfis | O que faz |
 | --- | --- | --- |
-| Entrar | — | Login por `GET /auth/me` (HTTP Basic). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
+| Entrar | — | Login por `POST /auth/login` (JWT). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
 | Hoje | Todos | Consultas do dia em lista (estilo conversas), próximo paciente, quem não confirmou e o detalhe com WhatsApp, ligar e próximos passos. |
 | Agenda | Todos | Semana em grade (horas no eixo vertical, dias no horizontal, cartões pela duração do procedimento), dia por dentista, 3 dias no celular e mês. Mudança de situação com "Desfazer"; cancelar e faltou pedem confirmação. Agendar/remarcar com horários livres e aviso de conflito. |
 | Pacientes | Todos | Busca por nome, CPF ou telefone (sem acento), lista com colunas rotuladas (Paciente, Celular, CPF) e 20 por página, ficha e cadastro/edição com máscaras. O CEP preenche rua e bairro pelo ViaCEP. |
@@ -26,9 +26,9 @@ Orçamentos, Caixa, Relatórios e auditoria da demonstração anterior saíram d
 
 ## Arquitetura
 
-- `src/data/api/http_client.js`: axios com Basic Auth em todas as chamadas, `X-Requested-With` (evita a janela de login do navegador no 401), desembrulha `data` e normaliza erros em `{ code, status, message }`.
-- `src/data/api/cep_api.js`: busca de endereço no ViaCEP com `fetch` próprio (`credentials: 'omit'`), separado do cliente da API para nunca enviar o Basic Auth a terceiros. Só os 8 números do CEP saem do sistema; CEP inexistente ou falha deixam os campos para preencher à mão.
-- `src/data/api/api.js`: rotas do guia. `src/data/session.js`: sessão em **sessionStorage** (decisão de 28/10/2026, provisória até a API emitir JWT): o F5 não desconecta, fechar a aba sim, e 30 minutos sem uso encerram a sessão. `src/data/lookups.js`: cache de dentistas, procedimentos e pacientes por clínica, porque a consulta retorna só IDs.
+- `src/data/api/http_client.js`: axios com `Authorization: Bearer` em todas as chamadas e `X-Requested-With` (exigido pela API nas rotas do cookie). Renova o token antes de vencer e, num 401, renova uma vez e repete a chamada; a renovação é única por vez, porque reutilizar o mesmo cookie derruba todas as sessões do usuário. Desembrulha `data` e normaliza erros em `{ code, status, message }`.
+- `src/data/api/cep_api.js`: busca de endereço no ViaCEP com `fetch` próprio (`credentials: 'omit'`), separado do cliente da API para nunca enviar o token a terceiros. Só os 8 números do CEP saem do sistema; CEP inexistente ou falha deixam os campos para preencher à mão.
+- `src/data/api/api.js`: rotas do guia. `src/data/session.js`: sessão com **JWT** (decisão de 05/12/2026). O token de acesso (15 min) fica só em memória e a senha não é guardada. O cookie `df_refresh` (HttpOnly, SameSite=Strict) renova o token; no `sessionStorage` fica só `{ user, lastActivity }`, para o F5 pedir um token novo. Fechar a aba encerra, 30 minutos sem uso também, e sair revoga o cookie na API. `src/data/lookups.js`: cache de dentistas, procedimentos e pacientes por clínica, porque a consulta retorna só IDs.
 - `src/feature/<módulo>/{model,repository,view_model,view}`: Models puros, Repositories sobre a API, ViewModels como hooks e Views em JSX. O ESLint verifica essas fronteiras.
 - `src/component/ui/`: componentes no padrão do shadcn/ui (código no projeto, `variant`/`size`, primitivos Radix), estilizados com CSS Modules e tokens da direção A em `src/style/tokens.css`. Ícones: `lucide-react`. Fonte: Figtree via `@fontsource`.
 - O `clinicId` vem sempre de `/auth/me`. Menus escondem o que a persona não acessa e as telas também tratam 401 (volta para Entrar) e 403 (tela de sem acesso).

@@ -10,7 +10,13 @@ function resource(http, path) {
 
 export function createApi(http) {
     return {
-        me: ({ login, password }) => http.get('/auth/me', { auth: { username: login, password }, signingIn: true }),
+        auth: {
+            // Rotas de sessão não levam o token de acesso: usam o cookie HttpOnly de renovação.
+            login: ({ login, password }) => http.post('/auth/login', { login, password }, { skipAuth: true, signingIn: true }),
+            refresh: () => http.renewSession(),
+            logout: () => http.post('/auth/logout', null, { skipAuth: true }),
+            me: () => http.get('/auth/me'),
+        },
         clinic: { get: id => http.get(`/clinic/${id}`), update: (id, body) => http.put(`/clinic/${id}`, body) },
         user: { create: body => http.post('/user', body) },
         dentist: resource(http, '/dentist'),

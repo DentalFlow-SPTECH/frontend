@@ -39,17 +39,42 @@ test.describe('acesso e perfis', () => {
         await expect(page.getByRole('link', { name: 'Novo dentista' })).toHaveCount(0);
     });
 
-    test('sair apaga a sessão e a página protegida volta a pedir login', async ({ page }) => {
-        await useFakeApi(page);
+    test('sair apaga a sessão, revoga a renovação na API e a página protegida volta a pedir login', async ({ page }) => {
+        const db = await useFakeApi(page);
         await signIn(page, 'ana');
         await page.getByRole('button', { name: /Conta de Dra. Ana Lima/ }).click();
         await page.getByRole('menuitem', { name: 'Sair' }).click();
         await expect(page).toHaveURL(/#\/entrar$/);
+        await expect.poll(() => db.refreshUser).toBeNull();
         // Espera a navegação de saída terminar; trocar o endereço no mesmo instante interrompe o roteador.
         await expect(page.getByLabel('Usuário')).toBeVisible();
         await page.goto('./#/pacientes');
         await expect(page.getByLabel('Usuário')).toBeVisible({ timeout: 15_000 });
         await expect(page).toHaveURL(/#\/entrar/);
+    });
+
+    test('F5 mantém a sessão pelo cookie de renovação e o navegador não guarda senha nem token', async ({ page }) => {
+        await useFakeApi(page);
+        await signIn(page, 'ana', '/pacientes');
+        const stored = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
+        expect(stored).not.toContain('senha123');
+        expect(stored).not.toContain('eyJ');
+        const refresh = page.waitForRequest(request => request.url().endsWith('/auth/refresh'));
+        await page.reload();
+        await refresh;
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pacientes');
+        await expect(page).toHaveURL(/#\/pacientes/);
+    });
+
+    test('muitas tentativas erradas mostram o aviso de bloqueio da API', async ({ page }) => {
+        await useFakeApi(page);
+        await page.route('**/dentalflow-api/v1/auth/login', route => route.fulfill({ status: 429, contentType: 'application/json', headers: { 'Retry-After': '900' },
+            body: JSON.stringify({ code: 'AUTH004', status: 429, message: 'Muitas tentativas de entrada. Aguarde alguns minutos e tente de novo.' }) }));
+        await page.goto('./#/entrar');
+        await page.getByLabel('Usuário').fill('ana');
+        await page.getByLabel('Senha', { exact: true }).fill('senha123');
+        await page.getByRole('button', { name: 'Entrar' }).click();
+        await expect(page.getByRole('alert')).toContainText('Muitas tentativas de entrada');
     });
 
     test('sessão recusada pela API no meio do uso volta para Entrar com aviso', async ({ page }) => {
