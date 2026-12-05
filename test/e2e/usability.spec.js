@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { chooseOption, now, signIn, useFakeApi } from './fake_api.js';
 
 // Ajustes pedidos depois do primeiro teste de uso (28/10/2026).

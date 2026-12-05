@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 test.describe('acesso e perfis', () => {

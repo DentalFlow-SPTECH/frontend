@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 // Integração contra a API real (backend em localhost:8080 com os dados de test/seed/seed_api.mjs).
 // Rode com E2E_REAL_API=1; sem isso os testes são ignorados. Cria registros novos a cada execução.

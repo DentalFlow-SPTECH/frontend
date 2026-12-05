@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 const pages = ['/hoje', '/agenda', '/agenda/nova', '/pacientes', '/pacientes/1', '/pacientes/novo', '/clinica', '/clinica/dentistas', '/painel', '/estoque', '/estoque/materiais/1', '/mapa', '/mapa/novo'];

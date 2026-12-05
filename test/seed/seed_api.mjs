@@ -2,7 +2,10 @@
 // Pré-requisito: um usuário DENTISTA já existente (o backend ainda não tem fluxo para o primeiro acesso).
 // Uso: node test/seed/seed_api.mjs [baseUrl] [login] [senha]
 const [base = 'http://localhost:8080/dentalflow-api/v1', login = 'ana', password = 'senha123'] = process.argv.slice(2);
-const auth = `Basic ${Buffer.from(`${login}:${password}`).toString('base64')}`;
+// Sessão JWT: entra uma vez e usa o token de acesso (15 min bastam para o povoamento).
+const session = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ login, password }) });
+if (!session.ok) throw new Error(`login → ${session.status} ${await session.text()}`);
+const auth = `Bearer ${(await session.json()).data.accessToken}`;
 
 async function call(method, path, body) {
     const response = await fetch(`${base}${path}`, { method, headers: { Authorization: auth, 'Content-Type': 'application/json', Accept: 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });

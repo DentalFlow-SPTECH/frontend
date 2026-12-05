@@ -3,7 +3,7 @@ import react from 'eslint-plugin-react';
 import hooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['node_modules/**', 'dist/**', 'playwright-report/**', 'test-results/**', '.agents/**', '.claude/**', '.github/skills/**', 'design/**'] },
+  { ignores: ['node_modules/**', 'dist/**', 'playwright-report/**', 'test-results/**', '.agents/**', '.claude/**', '.github/skills/**', 'design/**', 'coverage/**'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } }, globals: { ...globals.browser, ...globals.node } },

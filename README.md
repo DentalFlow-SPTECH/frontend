@@ -52,6 +52,7 @@ Banco vazio: a API ainda não tem fluxo para o primeiro usuário `DENTISTA`. Dep
 npm run check          # lint, testes unitários e build
 npm run build:pages
 npm run test:e2e       # desktop 1440 px e celular 375 px, com API simulada
+npm run coverage       # unitários + E2E com cobertura de todo o src/ (piso de 80% das linhas); relatório em coverage/index.html
 $env:E2E_REAL_API = '1'; npx playwright test real_api.spec.js --project=desktop   # contra a API local
 ```
 
@@ -79,7 +80,7 @@ O sistema usa o símbolo verde do dente, sem quadrado, na barra de cima e na tel
 
 ## Imagem Docker e integração contínua
 
-O workflow `.github/workflows/docker.yml` valida pull requests para `main`, pushes na `main` e execuções manuais: instala dependências, executa `npm run check`, instala o Microsoft Edge do Playwright, roda os E2E com API simulada e verifica o build Docker sem publicar. O workflow manual de GitHub Pages continua independente.
+O workflow `.github/workflows/docker.yml` valida pull requests para `main`, pushes na `main` e execuções manuais: instala dependências, executa `npm run check`, instala o Microsoft Edge do Playwright, roda `npm run coverage` (unitários + E2E com API simulada e piso de cobertura, relatório guardado como artefato) e verifica o build Docker sem publicar. O job `e2e-real` sobe MySQL, API (main do backend) e este frontend pelo Compose da infra com `docker-compose.build.yml` e roda `real_api.spec.js` contra eles; a publicação só acontece com os dois jobs aprovados. O workflow manual de GitHub Pages continua independente.
 
 Após essas verificações, somente execuções da `main` publicam `jorglcs/dentalflow-frontend:latest` e `jorglcs/dentalflow-frontend:sha-<commit completo>` para Linux AMD64 e ARM64. A publicação é serializada; execuções cujo commit já não é a ponta da `main` são ignoradas antes do envio. Configure os secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` no GitHub, com acesso de escrita ao repositório público de imagens. Nunca inclua o token no código.
 

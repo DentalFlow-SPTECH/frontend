@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { chooseOption, signIn, useFakeApi } from './fake_api.js';
 
 test.describe('formulários integrados', () => {

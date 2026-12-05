@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 // Refatoração de usabilidade (28/10/2026): formulários centralizados, colunas com rótulo, paginação,
