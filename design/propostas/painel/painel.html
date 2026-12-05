@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de outubro — Dental Flow (proposta)</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource/figtree/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/figtree/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/figtree/700.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/figtree/800.css">
+<style>
+/* Proposta estática do novo Painel. Tokens copiados de src/style/tokens.css (direção A · Conversa). */
+:root {
+  --background:#F6F2EC; --foreground:#1B2529; --card:#FFFFFF; --card-soft:#FBF8F4;
+  --muted:#EEE8DF; --muted-foreground:#5B676C; --border:#EAE3D9; --input:#CFC6B9; --ring:#0D6E66;
+  --primary:#0D6E66; --primary-hover:#0A5C55; --primary-soft:#E1F0EC;
+  --accent:#E8613C; --accent-text:#B9472A; --accent-soft:#FDE9E2;
+  --destructive:#B23B3B; --destructive-soft:#FBE7E7; --warning:#7A5000; --warning-soft:#FFF1D2;
+  --success:#1D7A45; --success-soft:#E2F3E8; --info:#2F5E9E; --info-soft:#E5EDF8;
+  --whatsapp:#187A43; --whatsapp-soft:#E3F4EA; --chart-in:#2E9D67; --chart-out:#E0603C;
+  --radius-sm:10px; --radius:14px; --radius-lg:20px; --radius-full:999px;
+  --shadow-sm:0 1px 2px rgba(27,37,41,.06);
+  --font:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif; --page-x:32px;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:var(--font); background:var(--background); color:var(--foreground); font-size:16px; line-height:1.45; -webkit-font-smoothing:antialiased; }
+svg { display:block; }
+.num { font-variant-numeric:tabular-nums; }
+
+/* casca igual à atual */
+.top { height:68px; display:flex; align-items:center; gap:28px; padding:0 var(--page-x); background:var(--card); border-bottom:1px solid var(--border); }
+.brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:19px; }
+.brand span { color:var(--primary); }
+.nav { display:flex; gap:4px; flex:1; }
+.nav a { display:flex; align-items:center; gap:7px; padding:9px 14px; border-radius:var(--radius-full); font-weight:600; font-size:15px; color:var(--muted-foreground); text-decoration:none; }
+.nav a[aria-current] { background:var(--primary-soft); color:var(--primary); }
+.account { display:flex; align-items:center; gap:10px; font-size:14px; }
+.account b { display:block; font-size:15px; }
+.avatar { width:40px; height:40px; border-radius:50%; display:grid; place-content:center; font-weight:700; font-size:14px; background:#FBE9B7; color:#6B4A00; flex:none; }
+.avatar.b { background:#DDE8F7; color:#24497C; } .avatar.j { background:#E6E0F8; color:#45358F; }
+.tabbar { display:none; }
+
+main { max-width:1280px; margin:0 auto; padding:28px var(--page-x) 48px; }
+.head { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:20px; }
+h1 { font-size:30px; font-weight:800; letter-spacing:-.01em; line-height:1.15; }
+.sub { color:var(--muted-foreground); margin-top:4px; }
+.month { display:flex; align-items:center; gap:8px; }
+.icon-btn { width:44px; height:44px; border-radius:var(--radius-full); border:1px solid var(--input); background:var(--card); display:grid; place-content:center; color:var(--foreground); }
+.month b { min-width:150px; text-align:center; font-size:16.5px; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
+.chip { white-space:nowrap; flex:none; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px 0 6px; border-radius:var(--radius-full); border:1px solid var(--input); background:var(--card); font-weight:600; font-size:15px; }
+.chip.on { background:var(--foreground); color:#fff; border-color:var(--foreground); padding-left:16px; }
+.chip .avatar { width:32px; height:32px; font-size:12px; }
+
+/* herói: uma frase que responde "como o mês vai fechar?" */
+.hero { display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:32px; align-items:end; padding:4px 0 24px; border-bottom:1px solid var(--border); }
+.eyebrow { font-size:14px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:.06em; margin-bottom:8px; }
+.hero h2 { font-size:34px; line-height:1.18; font-weight:700; letter-spacing:-.015em; max-width:720px; }
+.hero h2 strong { font-weight:800; }
+.down { color:var(--destructive); }
+.hero p { margin-top:10px; color:var(--muted-foreground); font-size:16px; }
+.pace { background:var(--card); border-radius:var(--radius-lg); padding:18px 20px; box-shadow:var(--shadow-sm); }
+.pace-track { position:relative; height:14px; border-radius:99px; background:var(--muted); margin:14px 0 10px; }
+.pace-done { position:absolute; inset:0 auto 0 0; width:67.8%; background:var(--primary); border-radius:99px; }
+.pace-proj { position:absolute; inset:0 auto 0 0; width:75.2%; border-radius:99px; background:repeating-linear-gradient(135deg, #8CC3BB 0 5px, #B9DAD4 5px 10px); }
+.pace-mark { position:absolute; top:-6px; bottom:-6px; left:100%; width:3px; margin-left:-3px; background:var(--foreground); border-radius:2px; }
+.pace-legend { display:flex; justify-content:space-between; gap:12px; font-size:13.5px; color:var(--muted-foreground); }
+.pace-legend b { display:block; color:var(--foreground); font-size:15.5px; }
+.pace-title { font-weight:700; font-size:15px; display:flex; justify-content:space-between; }
+.pace-title span { color:var(--muted-foreground); font-weight:600; }
+.key { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:0; }
+
+/* faixa de 4 indicadores, sem cartões */
+.kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:22px 0; border-bottom:1px solid var(--border); margin-bottom:24px; }
+.kpi { padding:0 24px; border-left:1px solid var(--border); }
+.kpi:first-child { padding-left:0; border-left:0; }
+.kpi-label { display:flex; align-items:center; gap:6px; font-size:14.5px; font-weight:600; color:var(--muted-foreground); }
+.info-dot { width:20px; height:20px; border-radius:50%; border:1.5px solid var(--input); display:grid; place-content:center; font-size:12px; font-weight:800; color:var(--muted-foreground); }
+.kpi-value { font-size:30px; font-weight:800; letter-spacing:-.01em; margin:4px 0 6px; }
+.delta { flex-wrap:wrap; display:inline-flex; align-items:center; gap:5px; font-size:14px; font-weight:700; padding:3px 10px 3px 8px; border-radius:var(--radius-full); }
+.delta.neg { background:var(--destructive-soft); color:var(--destructive); }
+.delta.warn { background:var(--warning-soft); color:var(--warning); }
+.delta.neu { background:var(--muted); color:var(--muted-foreground); }
+.kpi small { display:block; margin-top:6px; font-size:13.5px; color:var(--muted-foreground); }
+
+.grid { display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:20px; align-items:start; margin-bottom:20px; }
+.grid.even { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.card { background:var(--card); border-radius:var(--radius-lg); padding:22px 24px; box-shadow:var(--shadow-sm); }
+.card-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.card h3 { font-size:18px; font-weight:700; line-height:1.3; }
+.card-head span, .card-head a { white-space:nowrap; font-size:14px; color:var(--muted-foreground); font-weight:600; }
+.card-head a { color:var(--primary); text-decoration:none; }
+
+/* atenção */
+.todo { list-style:none; display:flex; flex-direction:column; }
+.todo li { display:flex; align-items:center; gap:14px; padding:12px 0; border-top:1px solid var(--border); }
+.todo li:first-child { border-top:0; padding-top:0; }
+.todo-ic { width:40px; height:40px; border-radius:12px; display:grid; place-content:center; flex:none; }
+.todo-ic.r { background:var(--destructive-soft); color:var(--destructive); }
+.todo-ic.y { background:var(--warning-soft); color:var(--warning); }
+.todo-ic.b { background:var(--info-soft); color:var(--info); }
+.todo-txt { flex:1; min-width:0; }
+.todo-txt b { display:block; font-size:15.5px; }
+.todo-txt span { font-size:14px; color:var(--muted-foreground); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 16px; border-radius:var(--radius-full); border:1px solid var(--input); background:var(--card); font:inherit; font-weight:700; font-size:14.5px; color:var(--foreground); white-space:nowrap; }
+.btn.wa { background:var(--whatsapp-soft); border-color:transparent; color:var(--whatsapp); }
+
+/* gráfico de tendência */
+.trend { display:grid; grid-template-columns:repeat(6,1fr); align-items:end; gap:14px; height:230px; padding:0 4px; border-bottom:1.5px solid var(--input); position:relative; }
+.trend .gl { position:absolute; left:0; right:0; border-top:1px dashed #E7E0D6; font-size:12px; color:#6E797D; }
+.trend .gl i { position:absolute; right:100%; margin-right:8px; transform:translateY(-50%); font-style:normal; white-space:nowrap; }
+.mcol { display:flex; justify-content:center; align-items:end; gap:6px; height:100%; position:relative; z-index:1; }
+.bar { width:30px; border-radius:6px 6px 0 0; position:relative; }
+.bar.f { background:var(--primary); }
+.bar.r { background:#8CC3BB; }
+.bar.p { background:repeating-linear-gradient(135deg, #8CC3BB 0 5px, #CFE6E2 5px 10px); position:absolute; bottom:0; }
+.bar em { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:4px; font-style:normal; font-size:12.5px; font-weight:700; white-space:nowrap; }
+.mcol.empty::after { content:'—'; position:absolute; bottom:8px; font-size:12px; color:#8A9397; }
+.mlabels { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; padding:8px 4px 0; text-align:center; font-size:13.5px; font-weight:700; }
+.mlabels span:nth-child(-n+3) { color:#8A9397; font-weight:600; }
+.trend-wrap { padding-left:52px; padding-top:22px; }
+.legend-row { display:flex; gap:18px; flex-wrap:wrap; font-size:13.5px; color:var(--muted-foreground); font-weight:600; margin-top:14px; }
+.link-table { margin-left:auto; color:var(--primary); font-weight:700; }
+
+/* tabelas */
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th { text-align:left; font-size:13px; font-weight:700; color:var(--muted-foreground); text-transform:uppercase; letter-spacing:.04em; padding:0 10px 10px; border-bottom:1px solid var(--border); }
+td { padding:12px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+tr:last-child td { border-bottom:0; }
+th:first-child, td:first-child { padding-left:0; }
+th:last-child, td:last-child { padding-right:0; }
+.r { text-align:right; }
+.who { display:flex; align-items:center; gap:10px; font-weight:700; }
+.who .avatar { width:34px; height:34px; font-size:12px; }
+.share { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+.share i { display:block; height:8px; border-radius:99px; background:var(--primary); }
+.share-track { width:64px; height:8px; border-radius:99px; background:var(--muted); overflow:hidden; }
+.pill { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--status-faltou-bg, #FCEBDD); color:#934010; }
+tfoot td { font-weight:800; border-top:1.5px solid var(--input); border-bottom:0; }
+
+/* pagamentos */
+.stack { display:flex; height:22px; border-radius:8px; overflow:hidden; gap:2px; margin:4px 0 16px; }
+.stack i { display:block; height:100%; }
+.pay { list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; }
+.pay li { display:flex; align-items:center; gap:8px; font-size:15px; }
+.pay li b { margin-left:auto; }
+.pay li small { color:var(--muted-foreground); font-size:13.5px; min-width:34px; text-align:right; }
+.sw { width:12px; height:12px; border-radius:3px; flex:none; }
+.note { margin-top:16px; padding:12px 14px; border-radius:var(--radius); background:var(--card-soft); border:1px solid var(--border); font-size:14px; color:var(--muted-foreground); }
+.note b { color:var(--foreground); }
+
+.recall { list-style:none; }
+.recall li { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--border); }
+.recall li:first-child { border-top:0; padding-top:0; }
+.recall .avatar { background:var(--muted); color:var(--foreground); }
+.recall-txt { flex:1; min-width:0; }
+.recall-txt b { display:block; font-size:15.5px; }
+.recall-txt span { font-size:14px; color:var(--muted-foreground); }
+
+/* celular */
+@media (max-width:767px) {
+  :root { --page-x:16px; }
+  .top { height:60px; gap:12px; }
+  .nav, .account div { display:none; }
+  .account { margin-left:auto; }
+  main { padding:20px var(--page-x) 110px; }
+  .head { flex-direction:column; gap:12px; margin-bottom:14px; }
+  h1 { font-size:26px; }
+  .month { width:100%; justify-content:space-between; }
+  .chips { flex-wrap:nowrap; overflow-x:auto; margin:0 calc(var(--page-x) * -1) 18px; padding:0 var(--page-x); }
+  .hero { grid-template-columns:1fr; gap:18px; }
+  .hero h2 { font-size:25px; }
+  .kpis { grid-template-columns:1fr 1fr; gap:20px 0; }
+  .kpi { padding:0 14px; }
+  .kpi:nth-child(odd) { padding-left:0; border-left:0; }
+  .kpi-value { font-size:24px; }
+  .grid, .grid.even { grid-template-columns:1fr; }
+  .card { padding:18px 16px; }
+  .todo li { flex-wrap:wrap; }
+  .todo-txt { flex-basis:calc(100% - 54px); }
+  .todo .btn { margin-left:54px; }
+  .recall .btn { width:44px; padding:0; font-size:0; gap:0; }
+  .trend-wrap { padding-left:44px; }
+  .trend, .mlabels { gap:6px; }
+  .bar { width:16px; }
+  .bar em { display:none; }
+  .hide-sm { display:none; }
+  .pay { grid-template-columns:1fr; }
+  main { padding-bottom:32px; }
+  .tabbar { display:flex; position:sticky; left:0; right:0; bottom:0; height:76px; background:var(--card); border-top:1px solid var(--border); justify-content:space-around; align-items:center; }
+  .tabbar a { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:12.5px; font-weight:700; color:var(--muted-foreground); text-decoration:none; }
+  .tabbar a span { width:52px; height:30px; border-radius:99px; display:grid; place-content:center; }
+  .tabbar a[aria-current] { color:var(--primary); }
+  .tabbar a[aria-current] span { background:var(--primary-soft); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tooth" viewBox="0 0 24 24"><path d="M7 3c-2.5 0-4 2-4 4.5 0 2 .8 3.5 1.5 5 .8 1.7 1 4 1.6 6.3.4 1.6 2.4 1.7 2.8.1L10 15c.3-1.2 1.7-1.2 2 0l1.1 3.9c.4 1.6 2.4 1.5 2.8-.1.6-2.3.8-4.6 1.6-6.3.7-1.5 1.5-3 1.5-5C19 5 17.5 3 15 3c-1.5 0-2.3.8-4 .8S8.5 3 7 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm7 10v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5 9 5 9-5Zm0 0v8l-9 5m0-8v8m0 0-9-5V8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2-3-2Zm4 6h8m-8 4h8m-8 4h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3 3l-4.5 1.5Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5Z" fill="currentColor"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17V11m5 6V7m5 10v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="brand"><svg width="30" height="30" style="color:var(--primary)"><use href="#i-tooth"/></svg>Dental<span>Flow</span></div>
+  <nav class="nav" aria-label="Navegação principal">
+    <a href="#">Hoje</a><a href="#">Agenda</a><a href="#">Pacientes</a><a href="#" aria-current="page">Painel</a><a href="#">Mapa do dia</a><a href="#">Estoque</a><a href="#">Clínica</a>
+  </nav>
+  <div class="account"><span class="avatar">AL</span><div><b>Dra. Ana Lima</b>Dentista</div></div>
+</header>
+
+<main>
+  <div class="head">
+    <div>
+      <h1>Painel de outubro</h1>
+      <p class="sub">Até 28 de outubro · faltam 2 dias de atendimento</p>
+    </div>
+    <div class="month">
+      <button class="icon-btn" aria-label="Mês anterior"><svg width="20" height="20"><use href="#i-left"/></svg></button>
+      <b>outubro de 2026</b>
+      <button class="icon-btn" aria-label="Próximo mês"><svg width="20" height="20"><use href="#i-right"/></svg></button>
+    </div>
+  </div>
+  <div class="chips" role="group" aria-label="Filtrar por dentista">
+    <span class="chip on">Toda a clínica</span>
+    <span class="chip"><span class="avatar">AL</span>Dra. Ana</span>
+    <span class="chip"><span class="avatar b">BR</span>Dr. Bruno</span>
+    <span class="chip"><span class="avatar j">JC</span>Dra. Júlia</span>
+  </div>
+
+  <section class="hero" aria-labelledby="hero-t">
+    <div>
+      <p class="eyebrow">Previsão do mês</p>
+      <h2 id="hero-t">Outubro deve fechar em <strong>R$ 45 mil</strong>, <span class="down">25% abaixo de setembro</span>.</h2>
+      <p>Até agora entraram R$ 40.750 em 23 dias, uma média de R$ 1.772 por dia de atendimento.</p>
+    </div>
+    <div class="pace">
+      <div class="pace-title">Ritmo do mês <span>meta: setembro</span></div>
+      <div class="pace-track" aria-hidden="true"><div class="pace-proj"></div><div class="pace-done"></div><div class="pace-mark"></div></div>
+      <div class="pace-legend">
+        <div><span class="key" style="background:var(--primary)"></span>Faturado<b class="num">R$ 40,8 mil</b></div>
+        <div><span class="key" style="background:#8CC3BB"></span>Previsão<b class="num">R$ 45,2 mil</b></div>
+        <div style="text-align:right">Setembro<b class="num">R$ 60,1 mil</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis" aria-label="Indicadores de outubro">
+    <div class="kpi">
+      <div class="kpi-label">Faturamento</div>
+      <div class="kpi-value num">R$ 40.750</div>
+      <span class="delta neg"><svg width="14" height="14"><use href="#i-down"/></svg>32% vs. setembro</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Resultado real <span class="info-dot" title="Faturamento menos despesas, taxas e material usado">?</span></div>
+      <div class="kpi-value num">R$ 26.446</div>
+      <span class="delta neg"><svg width="14" height="14"><use href="#i-down"/></svg>42% vs. setembro</span>
+      <small>Sobram 65% do que entra, já descontado o material</small>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Perdido com faltas</div>
+      <div class="kpi-value num">R$ 4.630</div>
+      <span class="delta warn">10 faltas · 7 cancelamentos</span>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Pacientes atendidos</div>
+      <div class="kpi-value num">49</div>
+      <span class="delta neu">Nenhum paciente novo</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="trend-t">
+      <div class="card-head"><h3 id="trend-t">Faturamento caiu em outubro, depois de dois meses acima de R$ 50 mil</h3></div>
+      <div class="trend-wrap">
+        <div class="trend" role="img" aria-label="Faturamento e resultado real de agosto a outubro. Agosto: 53,8 mil e 38,9 mil. Setembro: 60,1 mil e 45,5 mil. Outubro até dia 28: 40,8 mil e 26,4 mil, previsão de 45,2 mil.">
+          <div class="gl" style="bottom:100%"><i>R$ 60 mil</i></div>
+          <div class="gl" style="bottom:66.6%"><i>R$ 40 mil</i></div>
+          <div class="gl" style="bottom:33.3%"><i>R$ 20 mil</i></div>
+          <div class="mcol empty"></div><div class="mcol empty"></div><div class="mcol empty"></div>
+          <div class="mcol"><div class="bar f" style="height:89.7%"><em>53,8</em></div><div class="bar r" style="height:64.9%"><em>38,9</em></div></div>
+          <div class="mcol"><div class="bar f" style="height:100%"><em>60,1</em></div><div class="bar r" style="height:75.8%"><em>45,5</em></div></div>
+          <div class="mcol"><div style="position:relative;width:30px;height:100%;display:flex;align-items:end" class="barwrap"><div class="bar p" style="height:75.3%;width:100%"></div><div class="bar f" style="height:67.9%;width:100%;position:relative"><em style="margin-bottom:calc(7.4% * 2.3 + 4px)">40,8</em></div></div><div class="bar r" style="height:44.1%"><em>26,4</em></div></div>
+        </div>
+        <div class="mlabels"><span>mai</span><span>jun</span><span>jul</span><span>ago</span><span>set</span><span>out</span></div>
+      </div>
+      <div class="legend-row">
+        <span><span class="key" style="background:var(--primary)"></span>Faturamento</span>
+        <span><span class="key" style="background:#8CC3BB"></span>Resultado real</span>
+        <span><span class="key" style="background:repeating-linear-gradient(135deg,#8CC3BB 0 3px,#CFE6E2 3px 6px)"></span>Previsão</span>
+        <span class="link-table">Ver como tabela</span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="todo-t">
+      <div class="card-head"><h3 id="todo-t">Precisa da sua atenção</h3><span>4 itens</span></div>
+      <ul class="todo">
+        <li><span class="todo-ic r"><svg width="20" height="20"><use href="#i-map"/></svg></span><span class="todo-txt"><b>6 mapas do dia sem fechar</b><span>27 e 28 de outubro · ficam fora do resultado</span></span><a class="btn">Fechar</a></li>
+        <li><span class="todo-ic y"><svg width="20" height="20"><use href="#i-cal"/></svg></span><span class="todo-txt"><b>3 consultas passadas sem baixa</b><span>Ainda constam como agendadas</span></span><a class="btn">Dar baixa</a></li>
+        <li><span class="todo-ic y"><svg width="20" height="20"><use href="#i-box"/></svg></span><span class="todo-txt"><b>2 materiais abaixo do mínimo</b><span>Sugador descartável, fio de sutura</span></span><a class="btn">Estoque</a></li>
+        <li><span class="todo-ic b"><svg width="20" height="20"><use href="#i-receipt"/></svg></span><span class="todo-txt"><b>1 vale sem conferir</b><span>R$ 20,00</span></span><a class="btn">Conferir</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="grid even">
+    <section class="card" aria-labelledby="dent-t">
+      <div class="card-head"><h3 id="dent-t">Dra. Júlia traz 44% do faturamento com o maior ticket</h3></div>
+      <table>
+        <thead><tr><th scope="col">Dentista</th><th scope="col" class="r">Faturou</th><th scope="col" class="r hide-sm">Atend.</th><th scope="col" class="r">Ticket</th><th scope="col" class="r hide-sm">Faltas</th></tr></thead>
+        <tbody>
+          <tr><td><span class="who"><span class="avatar j">JC</span>Dra. Júlia</span></td><td class="r num"><b>R$ 18.120</b></td><td class="r num hide-sm">51</td><td class="r num">R$ 355</td><td class="r num hide-sm">3</td></tr>
+          <tr><td><span class="who"><span class="avatar b">BR</span>Dr. Bruno</span></td><td class="r num"><b>R$ 14.311</b></td><td class="r num hide-sm">78</td><td class="r num">R$ 183</td><td class="r hide-sm"><span class="pill">4</span></td></tr>
+          <tr><td><span class="who"><span class="avatar">AL</span>Dra. Ana</span></td><td class="r num"><b>R$ 8.319</b></td><td class="r num hide-sm">59</td><td class="r num">R$ 141</td><td class="r num hide-sm">3</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card" aria-labelledby="proc-t">
+      <div class="card-head"><h3 id="proc-t">O que mais faturou</h3><a>Ver todos</a></div>
+      <table>
+        <thead><tr><th scope="col">Procedimento</th><th scope="col" class="r">Feitos</th><th scope="col" class="r">Faturou</th><th scope="col" class="r hide-sm">Do total</th></tr></thead>
+        <tbody>
+          <tr><td>Restauração</td><td class="r num">34</td><td class="r num"><b>R$ 8.325</b></td><td class="hide-sm"><span class="share"><span class="share-track"><i style="width:100%"></i></span>20%</span></td></tr>
+          <tr><td>Tratamento de canal</td><td class="r num">16</td><td class="r num"><b>R$ 6.510</b></td><td class="hide-sm"><span class="share"><span class="share-track"><i style="width:78%"></i></span>16%</span></td></tr>
+          <tr><td>Avaliação</td><td class="r num">48</td><td class="r num"><b>R$ 5.688</b></td><td class="hide-sm"><span class="share"><span class="share-track"><i style="width:68%"></i></span>14%</span></td></tr>
+          <tr><td>Manutenção do aparelho</td><td class="r num">32</td><td class="r num"><b>R$ 4.665</b></td><td class="hide-sm"><span class="share"><span class="share-track"><i style="width:56%"></i></span>11%</span></td></tr>
+          <tr><td>Clareamento</td><td class="r num">5</td><td class="r num"><b>R$ 3.500</b></td><td class="hide-sm"><span class="share"><span class="share-track"><i style="width:42%"></i></span>9%</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="grid even">
+    <section class="card" aria-labelledby="pay-t">
+      <div class="card-head"><h3 id="pay-t">Como os pacientes pagaram</h3></div>
+      <div class="stack" aria-hidden="true">
+        <i style="width:36.2%;background:#0D6E66"></i><i style="width:22.5%;background:#2E9D67"></i><i style="width:17.1%;background:#2F5E9E"></i><i style="width:11.8%;background:#D9940E"></i><i style="width:6.6%;background:#8A6FD1"></i><i style="width:5.7%;background:#A3ACB0"></i>
+      </div>
+      <ul class="pay">
+        <li><span class="sw" style="background:#0D6E66"></span>Cartão<b class="num">R$ 14.769</b><small>36%</small></li>
+        <li><span class="sw" style="background:#2E9D67"></span>Pix<b class="num">R$ 9.179</b><small>23%</small></li>
+        <li><span class="sw" style="background:#2F5E9E"></span>Convênio<b class="num">R$ 6.969</b><small>17%</small></li>
+        <li><span class="sw" style="background:#D9940E"></span>Dinheiro<b class="num">R$ 4.823</b><small>12%</small></li>
+        <li><span class="sw" style="background:#8A6FD1"></span>Cheque<b class="num">R$ 2.680</b><small>7%</small></li>
+        <li><span class="sw" style="background:#A3ACB0"></span>Outro<b class="num">R$ 2.330</b><small>6%</small></li>
+      </ul>
+      <p class="note">Taxas de cartão custaram <b>R$ 605</b> no mês.</p>
+    </section>
+
+    <section class="card" aria-labelledby="recall-t">
+      <div class="card-head"><h3 id="recall-t">Pacientes para chamar de volta</h3><a>Ver os 12</a></div>
+      <ul class="recall">
+        <li><span class="avatar">MA</span><span class="recall-txt"><b>Marcos Antunes</b><span>Última consulta em março · Restauração</span></span><a class="btn wa" aria-label="Chamar no WhatsApp"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</a></li>
+        <li><span class="avatar">RS</span><span class="recall-txt"><b>Regina Sales</b><span>Última consulta em abril · Limpeza</span></span><a class="btn wa" aria-label="Chamar no WhatsApp"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</a></li>
+        <li><span class="avatar">TP</span><span class="recall-txt"><b>Tiago Prado</b><span>Última consulta em abril · Avaliação</span></span><a class="btn wa" aria-label="Chamar no WhatsApp"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</a></li>
+        <li><span class="avatar">LF</span><span class="recall-txt"><b>Luana Freitas</b><span>Última consulta em maio · Manutenção do aparelho</span></span><a class="btn wa" aria-label="Chamar no WhatsApp"><svg width="18" height="18"><use href="#i-wa"/></svg>WhatsApp</a></li>
+      </ul>
+      <p class="note">Sem consulta há mais de 6 meses e sem nada marcado.</p>
+    </section>
+  </div>
+</main>
+
+<nav class="tabbar" aria-label="Navegação principal">
+  <a href="#"><span><svg width="22" height="22"><use href="#i-sun"/></svg></span>Hoje</a>
+  <a href="#"><span><svg width="22" height="22"><use href="#i-cal"/></svg></span>Agenda</a>
+  <a href="#"><span><svg width="22" height="22"><use href="#i-users"/></svg></span>Pacientes</a>
+  <a href="#" aria-current="page"><span><svg width="22" height="22"><use href="#i-chart"/></svg></span>Painel</a>
+  <a href="#"><span><svg width="22" height="22"><use href="#i-more"/></svg></span>Mais</a>
+</nav>
+</body>
+</html>
