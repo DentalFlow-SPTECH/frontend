@@ -34,12 +34,13 @@
     color: var(--primary);
 }
 .stepper button[aria-disabled="true"] { color: var(--muted-foreground); cursor: default; }
-.stepper svg { width: 19px; height: 19px; }
+.stepper button span { font-size: 1.15rem; line-height: 1; }
 .stepper output { min-width: 3.7em; display: grid; place-items: center; padding: 4px; font-size: .94rem; font-weight: 800; }
 .themes { min-width: 0; margin: 0; padding: 0; border: 0; }
 .themes legend { padding: 0; margin-bottom: 10px; }
 .themeOptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: 10px; }
 .theme {
+    position: relative;
     display: grid;
     grid-template: auto auto / minmax(0, 1fr) auto;
     align-items: center;
@@ -55,9 +56,13 @@
 }
 .theme:has(:checked) { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .theme:has(:focus-visible) { outline: 3px solid var(--ring); outline-offset: 2px; }
-.theme input { grid-area: 2 / 2; width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
-.theme input:focus-visible { outline: none; }
-.theme > span:last-child { grid-area: 2 / 1; overflow-wrap: anywhere; }
+.theme input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.themeLabel { grid-area: 2 / 1; overflow-wrap: anywhere; }
+.themeMarker { grid-area: 2 / 2; width: 16px; height: 16px; border: 1px solid var(--input); border-radius: 50%; }
+.theme:has(:checked) .themeMarker { background: var(--primary); border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--card); }
+@media (forced-colors: active) {
+    .theme:has(:checked) .themeMarker { forced-color-adjust: none; background: Highlight; box-shadow: inset 0 0 0 2px Canvas; }
+}
 .palette {
     --example-bg: #f6f2ec;
     --example-rail: #fff;

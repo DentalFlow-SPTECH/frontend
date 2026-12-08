@@ -38,7 +38,7 @@ export function DesktopSidebar({ tabs, management, brand, account }) {
             {brand}
             <button type="button" className={styles.toggle} aria-label={toggleLabel} title={toggleLabel}
                 aria-expanded={!compact} aria-controls="navegacao-lateral" onClick={() => setCompact(value => !value)}>
-                <SidebarIcon aria-hidden="true"/>
+                <SidebarIcon aria-hidden="true"/><span aria-hidden="true">{compact ? 'Expandir' : 'Recolher'}</span>
             </button>
         </div>
         <nav className={styles.nav} id="navegacao-lateral" aria-label="Navegação principal">

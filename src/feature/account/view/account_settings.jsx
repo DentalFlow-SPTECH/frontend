@@ -1,5 +1,5 @@
 import {
-    Accessibility, ChevronRight, Hand, KeyRound, Minus, Palette, Plus, RotateCcw, ScanText, ShieldCheck,
+    Accessibility, ChevronRight, Hand, KeyRound, Palette, RotateCcw, ScanText, ShieldCheck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Alert, Avatar, Button, Card, ErrorState, Page, PageHeader, Skeleton, StatusPill } from '../../../component/ui/index.js';
@@ -24,10 +24,10 @@ function Appearance({ preferences, saving, save }) {
             <div><h3 id="tamanho-texto">Tamanho do texto</h3><p>Ajuste a leitura em todas as telas.</p></div>
             <div className={styles.stepper} role="group" aria-labelledby="tamanho-texto">
                 <button type="button" aria-label="Diminuir o texto" aria-disabled={saving || textScale <= minimumTextScale}
-                    onClick={() => save({ textScale: changeTextScale(textScale, -1) })}><Minus aria-hidden="true"/></button>
+                    onClick={() => save({ textScale: changeTextScale(textScale, -1) })}><span aria-hidden="true">−</span></button>
                 <output aria-label="Tamanho atual do texto">{textScale}%</output>
                 <button type="button" aria-label="Aumentar o texto" aria-disabled={saving || textScale >= maximumTextScale}
-                    onClick={() => save({ textScale: changeTextScale(textScale, 1) })}><Plus aria-hidden="true"/></button>
+                    onClick={() => save({ textScale: changeTextScale(textScale, 1) })}><span aria-hidden="true">+</span></button>
             </div>
         </div>
         <fieldset className={styles.themes}>
@@ -37,7 +37,8 @@ function Appearance({ preferences, saving, save }) {
                     <input type="radio" name="tema" value={option.value} checked={theme === option.value} aria-disabled={saving || undefined}
                         onChange={() => save({ theme: option.value })}/>
                     <span className={styles.palette} data-palette={option.value} aria-hidden="true"><i/><b/><b/></span>
-                    <span>{option.label}</span>
+                    <span className={styles.themeLabel}>{option.label}</span>
+                    <span className={styles.themeMarker} aria-hidden="true"/>
                 </label>)}
             </div>
         </fieldset>
