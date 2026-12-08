@@ -1,5 +1,6 @@
 import { digits, maskCep, maskCnpj, maskPhone } from '../../../component/format.js';
 import { composeClinicAddress, splitClinicAddress } from '../../../component/address.js';
+import { newPasswordError } from '../../auth/model/auth_model.js';
 
 const max = (value, size, message) => (value.trim().length > size ? message ?? `Use no máximo ${size} caracteres.` : undefined);
 const clean = errors => Object.fromEntries(Object.entries(errors).filter(([, value]) => value));
@@ -57,15 +58,19 @@ export function validateProcedure(form) {
 export const toProcedurePayload = (form, clinicId) => ({ clinicId, name: form.name.trim(), price: parseMoney(form.price), durationMinutes: form.durationMinutes === '' ? null : Number(form.durationMinutes) });
 
 export const emptyUserForm = () => ({ name: '', login: '', password: '', accessLevel: 'RECEPCIONISTA', dentistId: '' });
-export function validateUser(form) {
+export const userProfileFields = form => ({
+    name: form.name.trim(), accessLevel: form.accessLevel,
+    dentistId: form.accessLevel === 'DENTISTA' ? Number(form.dentistId) : null,
+});
+export const formFromUser = user => ({ ...emptyUserForm(), ...user, dentistId: user.dentistId == null ? '' : String(user.dentistId) });
+export function validateUser(form, editing = false) {
     return clean({
         name: !form.name.trim() ? 'Informe o nome.' : max(form.name, 100),
-        login: !form.login.trim() ? 'Escolha um usuário para entrar.' : /\s/.test(form.login.trim()) ? 'Não use espaços no usuário.' : max(form.login, 50),
-        password: form.password.length < 6 ? 'A senha precisa ter pelo menos 6 caracteres.' : undefined,
+        login: editing ? undefined : !form.login.trim() ? 'Escolha um usuário para entrar.' : /\s/.test(form.login.trim()) ? 'Não use espaços no usuário.' : max(form.login, 50),
+        password: editing ? undefined : newPasswordError(form.password, form.login),
         dentistId: form.accessLevel === 'DENTISTA' && !form.dentistId ? 'Escolha o dentista ligado a este acesso.' : undefined,
     });
 }
 export const toUserPayload = (form, clinicId) => ({
-    name: form.name.trim(), login: form.login.trim().toLowerCase(), password: form.password, clinicId,
-    dentistId: form.accessLevel === 'DENTISTA' ? Number(form.dentistId) : null, accessLevel: form.accessLevel, active: true,
+    ...userProfileFields(form), login: form.login.trim().toLowerCase(), password: form.password, clinicId, active: true,
 });

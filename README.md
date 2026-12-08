@@ -8,15 +8,17 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 | --- | --- | --- |
 | Entrar | — | Login por `POST /auth/login` (JWT). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
 | Hoje | Todos | Consultas do dia em lista (estilo conversas), próximo paciente, quem não confirmou e o detalhe com WhatsApp, ligar e próximos passos. |
-| Agenda | Todos | Semana em grade (horas no eixo vertical, dias no horizontal, cartões pela duração do procedimento), dia por dentista, 3 dias no celular e mês. Mudança de situação com "Desfazer"; cancelar e faltou pedem confirmação. Agendar/remarcar com horários livres e aviso de conflito. |
-| Pacientes | Todos | Busca por nome, CPF ou telefone (sem acento), lista com colunas rotuladas (Paciente, Celular, CPF) e 20 por página, ficha e cadastro/edição com máscaras. O CEP preenche rua e bairro pelo ViaCEP. |
-| Clínica | Todos (escrita: Dentista) | Dados da clínica (endereço também pelo CEP), dentistas e procedimentos com colunas rotuladas e paginação, e criação de acesso (`POST /user`). |
-| Painel | Dentista | Indicadores do mês, alertas, entradas e saídas por dia (duas barras por dia, eixo em R$ e balão com o saldo), funil de consultas, por dentista e produção. |
+| Agenda | Todos | Semana em grade no computador e lista em espaços estreitos ou com texto ampliado. Dia, 3 dias e mês. A API bloqueia sobreposições e devolve o período em uma chamada. |
+| Pacientes | Todos | Busca, cadastro e ficha com histórico de consultas, procedimentos e inativação ou reativação. Pagamentos dos mapas do dia visíveis ao Dentista. |
+| Clínica | Todos (escrita: Dentista) | Dados da clínica, dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa e reativa usuários. |
+| Conta | Todos | Configurações no menu do perfil. Ajusta texto de 100% a 200%, seleciona Claro, Escuro ou Alto contraste, ativa o atalho do VLibras e abre a troca da própria senha. |
+| Painel | Dentista | Previsão de fechamento, quatro indicadores, tendência mensal com tabela, pendências, faturamento por dentista e procedimento, pagamentos e pacientes para retorno. |
 | Mapa do dia | Dentista | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção; fechamento após conferência. |
 | Estoque | Dentista | Materiais com entrada, saída e ajuste (sem saldo negativo) e equipamentos com custo por uso, em listas paginadas. |
 
 ### Padrões de tela (revisão de 28/10/2026)
 
+- **Navegação:** Início leva à tela Hoje e fica fixo na barra lateral do computador. Atendimento e Gestão expandem independentemente. O controle no cabeçalho da barra alterna entre ícones com rótulos e ícones. No celular, os destinos estão nas abas e no menu Mais.
 - **Coluna centralizada:** formulários usam `FormPage` (820 px) ou `Page width="wide"` (1180 px, Agendar consulta e Mapa do dia). Cabeçalho e formulário ficam na mesma coluna, no centro da página.
 - **Listas:** linhas em grade levam `ListHeader` com o nome de cada coluna (só visual; as células têm o rótulo em texto oculto para leitores de tela). Listas que crescem usam `Paginated` + `usePagination`, com a página em `?pagina=` para voltar da ficha no mesmo lugar.
 - **Escolha em cadastro:** `Select` nativo só para listas fixas e curtas (unidade, pagamento, tipo). Procedimentos e dentistas usam `Combobox` (digitar parte do nome, setas + Enter); na agenda, os dentistas aparecem em chips até 6 e viram busca acima disso.
@@ -32,6 +34,8 @@ Orçamentos, Caixa, Relatórios e auditoria da demonstração anterior saíram d
 - `src/feature/<módulo>/{model,repository,view_model,view}`: Models puros, Repositories sobre a API, ViewModels como hooks e Views em JSX. O ESLint verifica essas fronteiras.
 - `src/component/ui/`: componentes no padrão do shadcn/ui (código no projeto, `variant`/`size`, primitivos Radix), estilizados com CSS Modules e tokens da direção A em `src/style/tokens.css`. Ícones: `lucide-react`. Fonte: Figtree via `@fontsource`.
 - O `clinicId` vem sempre de `/auth/me`. Menus escondem o que a persona não acessa e as telas também tratam 401 (volta para Entrar) e 403 (tela de sem acesso).
+- `GET /auth/preferences` recupera as preferências ao entrar ou recarregar. `PUT /auth/preferences` grava as alterações da conta pelo token de acesso. Se o servidor rejeita uma alteração, a tela volta ao valor anterior e exibe o erro.
+- O atalho do VLibras abre `public/libras/index.html` em um quadro com `sandbox="allow-scripts"`. O quadro contém textos fixos de orientação para a área atual e carrega o widget ao ser aberto. A política de conteúdo do aplicativo mantém scripts externos fora da tela principal. [CSP do widget oficial](https://vlibras.gov.br/doc/widget/installation/content-security-policy.html)
 
 ## Executar localmente
 
@@ -71,10 +75,11 @@ O sistema usa o símbolo verde do dente, sem quadrado, na barra de cima e na tel
 
 ## Limites conhecidos
 
-- A API não tem paginação, listagem/edição de usuários, recuperação de senha nem bloqueio de horário sobreposto (o frontend só avisa). A paginação das listas é feita na tela, sobre a lista completa que a API devolve.
+- A lista de pacientes para retorno no Painel tem paginação na API. Os demais cadastros e o histórico de um paciente são paginados na tela.
+- A troca de senha exige uma sessão ativa e a senha atual. A recuperação de senha continua orientada pelo responsável da clínica.
 - A busca de CEP depende do ViaCEP (serviço público externo). Fora do ar ou sem internet, o formulário avisa e o endereço é digitado à mão.
 - O endereço da clínica é um texto só na API; o formulário o separa por vírgulas ("Rua, número - complemento, bairro, Cidade/UF, CEP"). Endereços antigos em outro formato aparecem inteiros no campo Rua.
-- A agenda consulta um dia por chamada: a semana faz 7 chamadas e o mês até 31.
+- Semana, três dias e visão mensal consultam `GET /appointment?from=&to=`. Hoje e os formulários usam a consulta por dia.
 - O botão WhatsApp abre `wa.me` com o telefone do paciente e um texto pronto; não envia nada automaticamente.
 - O workflow do GitHub Pages publica somente o frontend; sem `VITE_API_URL` apontando para uma API acessível, a versão publicada não funciona.
 

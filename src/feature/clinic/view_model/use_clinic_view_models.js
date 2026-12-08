@@ -9,7 +9,7 @@ import { useToast } from '../../../component/ui/index.js';
 import { maskCep, maskCnpj, maskPhone, normalizeText } from '../../../component/format.js';
 import { isDentist } from '../../auth/model/auth_model.js';
 import {
-    emptyClinicForm, emptyDentistForm, emptyProcedureForm, emptyUserForm, formFromClinic, formFromDentist, formFromProcedure,
+    emptyClinicForm, emptyDentistForm, emptyProcedureForm, emptyUserForm, formFromClinic, formFromDentist, formFromProcedure, formFromUser,
     validateClinic, validateDentist, validateProcedure, validateUser,
 } from '../model/clinic_model.js';
 
@@ -63,6 +63,8 @@ function useEntityForm({ key, load, empty, fromEntity, validate, save, masks = {
         setErrors(found => ({ ...found, ...Object.fromEntries(Object.keys(values).map(key => [key, undefined])) }));
     }
     async function submit() {
+        if (busy)
+            return;
         const found = validate(current);
         setErrors(found);
         if (Object.keys(found).length)
@@ -135,16 +137,68 @@ export function useProcedureFormViewModel() {
 
 export function useUserFormViewModel() {
     const repository = useRepository('clinic');
+    const { id } = useParams();
+    const editing = Boolean(id);
     const dentists = useQuery('user-form-dentists', () => repository.dentists());
     const [showPassword, setShowPassword] = useState(false);
     const vm = useEntityForm({
-        key: 'user-form', load: () => Promise.resolve(null), empty: emptyUserForm, fromEntity: emptyUserForm, validate: validateUser,
-        save: form => repository.createUser(form),
-        done: (_, form) => ({ message: `Acesso de ${form.name.split(' ')[0]} criado. Usuário: ${form.login.trim().toLowerCase()}`, to: '/clinica' }),
-        apiField: message => (normalizeText(message).includes('login') ? 'login' : normalizeText(message).includes('dentista') ? 'dentistId' : null),
+        key: 'user-form:' + (id ?? 'new'),
+        async load() {
+            if (!editing)
+                return null;
+            const users = await repository.users();
+            const profile = users.find(item => String(item.id) === id);
+            if (!profile)
+                throw new Error('Este acesso não foi encontrado na clínica.');
+            return profile;
+        },
+        empty: emptyUserForm, fromEntity: formFromUser, validate: form => validateUser(form, editing),
+        save: form => editing ? repository.updateUser(Number(id), form) : repository.createUser(form),
+        done: (_, form) => ({ message: editing ? 'Perfil de acesso atualizado' : 'Acesso de ' + form.name.split(' ')[0] + ' criado', to: '/clinica/usuarios' }),
+        apiField: message => {
+            const text = normalizeText(message);
+            return text.includes('senha') && !editing ? 'password' : text.includes('login') && !editing ? 'login' : text.includes('dentista vinculado') ? 'dentistId' : null;
+        },
     });
     return {
-        ...vm, showPassword, togglePassword: () => setShowPassword(value => !value),
+        ...vm, editing, showPassword, togglePassword: () => setShowPassword(value => !value),
         dentistOptions: (dentists.data ?? []).map(dentist => ({ value: String(dentist.id), label: dentist.name, detail: dentist.cro, avatar: dentist.name })),
     };
+}
+
+export function useUserListViewModel() {
+    const repository = useRepository('clinic');
+    const { user } = useAuth();
+    const toast = useToast();
+    const query = useQuery('clinic-users', () => repository.users());
+    const pager = usePagination(query.data ?? [], catalogPageSize);
+    const [target, setTarget] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [failure, setFailure] = useState('');
+
+    function select(target) {
+        setFailure('');
+        setTarget(target);
+    }
+
+    async function confirm() {
+        if (!target || busy)
+            return;
+        setBusy(true);
+        setFailure('');
+        try {
+            const saved = await repository.setUserActive(target.id, !target.active);
+            query.setData(users => users.map(user => user.id === saved.id ? saved : user));
+            setTarget(null);
+            toast({ title: saved.active ? 'Acesso reativado' : 'Acesso desativado' });
+        }
+        catch (error) {
+            setFailure(error.message);
+        }
+        finally {
+            setBusy(false);
+        }
+    }
+
+    return { pager, self: user?.id, loading: query.firstLoad, error: query.error, reload: query.reload, target, select, busy, failure, confirm };
 }

@@ -2,15 +2,24 @@ import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 test.describe('painel, estoque e mapa do dia', () => {
-    test('painel mostra indicadores e alertas sem multiplicar percentuais', async ({ page }) => {
+    test('painel compara os meses, oferece tabela e leva a uma pendência', async ({ page }) => {
         await useFakeApi(page);
         await signIn(page, 'ana', '/painel');
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Painel de outubro');
-        await expect(page.getByText('Faltas acima do esperado')).toBeVisible();
-        await expect(page.getByText('R$ 1.300,00').first()).toBeVisible();
-        await expect(page.getByText('Sobrou 89,7% do que entrou')).toBeVisible();
-        await expect(page.getByRole('group', { name: 'Entradas e saídas por dia do mês' })).toBeVisible();
-        await expect(page.getByText('Concluídas 62,5%')).toBeVisible();
+        await expect(page.getByRole('heading', { name: /Outubro deve fechar em/ })).toBeVisible();
+        await expect(page.getByText('69,0%', { exact: true })).toBeVisible();
+        await expect(page.getByText('3 novos · 6 recorrentes')).toBeVisible();
+        await page.getByRole('button', { name: 'Ver como tabela' }).click();
+        const table = page.getByRole('table', { name: /Últimos 12 meses/ });
+        await expect(table.getByRole('row', { name: /outubro de 2026/ })).toContainText('R$ 1.200,00');
+        await expect(table.getByRole('row', { name: /novembro de 2025/ })).toContainText('Sem dados');
+        await page.getByRole('button', { name: 'Mês anterior' }).click();
+        await expect(page.getByRole('heading', { name: /Setembro fechou/ })).toBeVisible();
+        await page.getByRole('button', { name: 'Dra. Ana', exact: true }).click();
+        await expect(page.getByText('Custo de material disponível para a clínica toda.')).toBeVisible();
+        await expect(page.getByRole('link', { name: 'WhatsApp de Camila Duarte' })).toHaveAttribute('href', /wa\.me/);
+        await page.getByRole('link', { name: 'Dar baixa' }).click();
+        await expect(page).toHaveURL(/#\/agenda\?ver=dia&data=2026-10-28&dentista=3/);
     });
 
     test('estoque avisa reposição, impede saída maior que o saldo e registra entrada', async ({ page }) => {

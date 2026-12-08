@@ -44,26 +44,56 @@ function seed() {
         movements: { 1: [{ id: 1, productId: 1, userId: 7, type: 'AJUSTE', quantity: 12, unitCostAtTime: 25.9, reason: 'Estoque inicial', occurredAt: '2026-10-20T10:00:00' }], 2: [] },
         equipment: [{ id: 1, clinicId: 1, name: 'Autoclave 21 L', description: 'Esterilização', acquisitionValue: 8500, usefulLifeUses: 6000, completedUses: 2310, costPerUse: 1.4167, active: true }],
         dailyMaps: [],
+        users: users.map(user => ({ ...user, active: true })),
         createdUsers: [],
+        preferences: new Map(),
         tokens: new Map(),
         refreshUser: null,
         nextId: 500,
     };
 }
 
-const dashboard = (dentistId = null) => ({
-    year: 2026, month: 10, clinicId: 1, dentistId,
-    summary: { registeredMapDays: 3, clinicalTotal: 1450, prosthesisTotal: 0, clinicalGross: 1450, pediatricSurgeryGross: 0, generalGross: 1450, totalExpenses: 120, cardDiscount: 30, predatedCheckDiscount: 0, cashCheckDiscount: 0, voucherDiscount: 0, otherDiscount: 0, totalDiscounts: 30, totalOutflows: 150, netTotal: 1420, finalBalance: 1300, patientCount: 9, moldingCount: 2, biteCount: 1, fittingCount: 0, deliveryCount: 1, repetitionCount: 0 },
-    kpis: { operatingDays: 3, averageTicket: 161.11, averageDailyRevenue: 483.33, expenseRate: 8.28, discountRate: 2.07, outflowRate: 10.34, netMargin: 89.66, repetitionRate: 0, completionRate: 70, noShowRate: 12.5 },
-    appointmentFunnel: { total: 40, scheduled: 4, confirmed: 3, inProgress: 1, completed: 25, cancelled: 2, noShow: 5, completionRate: 62.5, cancellationRate: 5, noShowRate: 12.5 },
-    dailyEvolution: [
-        { date: '2026-10-26', generalGross: 450, totalExpenses: 40, totalDiscounts: 10, totalOutflows: 50, netTotal: 440, finalBalance: 400, patientCount: 3 },
-        { date: '2026-10-27', generalGross: 600, totalExpenses: 50, totalDiscounts: 10, totalOutflows: 60, netTotal: 590, finalBalance: 540, patientCount: 4 },
-        { date: '2026-10-28', generalGross: 400, totalExpenses: 30, totalDiscounts: 10, totalOutflows: 40, netTotal: 390, finalBalance: 360, patientCount: 2 },
-    ],
-    breakdown: dentistId ? [] : [{ clinicId: 1, clinicName: 'Clínica Sorriso Centro', dentistId: 3, dentistName: 'Dra. Ana Lima', generalGross: 1450, totalOutflows: 150, finalBalance: 1300 }],
-    alerts: [{ code: 'HIGH_NO_SHOW_RATE', severity: 'WARNING', title: 'Faltas acima do esperado', message: '12,5% das consultas do mês tiveram falta.', value: 12.5, threshold: 10 }],
-});
+const monthOf = date => ({ year: date.getFullYear(), month: date.getMonth() + 1 });
+function dashboard(query) {
+    const year = Number(query.get('year'));
+    const month = Number(query.get('month'));
+    const dentistId = Number(query.get('dentistId')) || null;
+    const totals = {
+        8: { gross: 1750, materialCost: 150, realResult: 1300, workedDays: 3 },
+        9: { gross: 1300, materialCost: 120, realResult: 1000, workedDays: 3 },
+        10: { gross: 1450, materialCost: 100, realResult: 1200, workedDays: 3 },
+    };
+    const period = offset => monthOf(new Date(year, month - 1 + offset, 1));
+    const at = ({ year, month }) => (year === 2026 ? totals[month] : undefined) ?? { gross: null, realResult: null, workedDays: 0 };
+    const stats = at(period(0));
+    const current = { ...stats, gross: stats.gross ?? 0, materialCost: dentistId ? null : stats.materialCost ?? 0, realResult: dentistId ? null : stats.realResult };
+    const status = year === 2026 && month === 10 ? 'IN_PROGRESS' : year < 2026 || year === 2026 && month < 10 ? 'CLOSED' : 'FUTURE';
+    return {
+        year, month, dentistId, today, status, current,
+        previous: { ...period(-1), ...at(period(-1)), lost: { value: 500 }, patients: { attended: 10 } },
+        previousYear: { ...period(-12), gross: null, realResult: null },
+        forecast: status === 'IN_PROGRESS' ? { averagePerDay: 483.33, remainingWorkDays: 2, projectedGross: 2416.66 } : null,
+        lost: { noShows: 5, cancellations: 2, value: 455 },
+        patients: { attended: 9, newPatients: 3, recurring: 6 },
+        trend: Array.from({ length: 12 }, (_, index) => {
+            const entry = period(index - 11);
+            const stats = at(entry);
+            return { ...entry, gross: stats.gross, realResult: dentistId ? null : stats.realResult };
+        }),
+        dentists: [{ dentistId: 3, name: 'Dra. Ana Lima', gross: 1450, visits: 9, averageTicket: 161.11, noShows: 5, share: 100 }],
+        procedures: [{ procedureId: 2, name: 'Limpeza', gross: 600, count: 4, share: 41.4 }],
+        payments: [{ code: 'CARTAO', value: 1000, count: 6, share: 69 }, { code: 'PIX', value: 450, count: 3, share: 31 }],
+        cardFees: 30,
+        pending: {
+            openMaps: { count: 2, dates: ['2026-10-26'] },
+            appointmentsWithoutOutcome: { count: 1, oldestDate: '2026-10-28' },
+            lowStock: { count: 1, names: ['Máscara descartável'] },
+            uncheckedVouchers: { count: 0, total: 0, oldestDate: null },
+        },
+        recall: { total: 1, patients: [{ patientId: 3, name: 'Camila Duarte', phone: '11988880003', lastVisit: '2026-03-12', procedure: 'Limpeza' }] },
+        lastMonthWithData: { year: 2026, month: 10 },
+    };
+}
 
 const publicUser = user => ({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel });
 
@@ -93,7 +123,7 @@ function handle(db, method, path, query, body, user) {
     if (path === '/auth/me')
         return ok(publicUser(user));
     if (user.accessLevel !== 'DENTISTA' && (dentistOnly(path) || dentistWrite(method, path)))
-        return fail(403, 'AUTH002', 'Acesso n�o permitido para este perfil.');
+        return fail(403, 'AUTH002', 'Acesso não permitido para este perfil.');
     let match;
     if (path === '/clinic/1')
         return method === 'PUT' ? ok(Object.assign(db.clinic, body)) : ok(db.clinic);
@@ -120,8 +150,30 @@ function handle(db, method, path, query, body, user) {
             return ok(found);
         }
     }
-    if (path === '/appointment' && method === 'GET')
-        return ok(db.appointments.filter(item => item.scheduledAt.startsWith(query.get('date')) && (!query.get('dentistId') || item.dentistId === Number(query.get('dentistId')))).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
+    if ((match = /^\/patient\/(\d+)\/(history|status)$/.exec(path))) {
+        const patient = db.patients.find(item => item.id === Number(match[1]));
+        if (!patient)
+            return fail(404, 'NFD001', 'Paciente não encontrado.');
+        if (match[2] === 'status') {
+            patient.active = query.get('active') === 'true';
+            return ok(patient);
+        }
+        const visits = db.appointments.filter(item => item.patientId === patient.id).map(item => ({
+            id: item.id, scheduledAt: item.scheduledAt, status: item.status,
+            procedure: db.procedures.find(proc => proc.id === item.procedureId)?.name,
+            dentist: db.dentists.find(dentist => dentist.id === item.dentistId)?.name,
+        }));
+        return ok({ visits, payments: [] });
+    }
+    if (path === '/appointment' && method === 'GET') {
+        const start = query.get('date') || query.get('from');
+        const end = query.get('date') || query.get('to');
+        const selected = db.appointments.filter(item => {
+            const date = item.scheduledAt.slice(0, 10);
+            return date >= start && date <= end && (!query.get('dentistId') || item.dentistId === Number(query.get('dentistId')));
+        });
+        return ok(selected.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
+    }
     if (path === '/appointment' && method === 'POST') {
         const created = { id: db.nextId++, ...body, status: body.status || 'AGENDADO' };
         db.appointments.push(created);
@@ -140,14 +192,40 @@ function handle(db, method, path, query, body, user) {
             Object.assign(found, body);
         return ok(found);
     }
+    if (path === '/user' && method === 'GET')
+        return ok(db.users.map(item => ({ ...publicUser(item), active: item.active })));
     if (path === '/user' && method === 'POST') {
-        if ([...users, ...db.createdUsers].some(item => item.login === body.login))
+        if (db.users.some(item => item.login === body.login))
             return fail(422, 'BSN001', 'Já existe um usuário com este login.');
-        db.createdUsers.push(body);
-        return ok({ message: `User id:${db.nextId++} registered successfully` }, 201);
+        const item = { id: db.nextId++, ...body };
+        db.createdUsers.push(item);
+        db.users.push(item);
+        return ok({ message: 'User id:' + item.id + ' registered successfully' }, 201);
     }
-    if (path === '/dashboard')
-        return ok(dashboard(query.get('dentistId') ? Number(query.get('dentistId')) : null));
+    if ((match = /^\/user\/(\d+)(\/status)?$/.exec(path))) {
+        const target = db.users.find(item => item.id === Number(match[1]));
+        if (!target)
+            return fail(404, 'NFD001', 'Usuário não encontrado.');
+        if (match[2])
+            target.active = query.get('active') === 'true';
+        else if (method === 'PUT')
+            Object.assign(target, body);
+        return ok({ ...publicUser(target), active: target.active });
+    }
+    if (path === '/auth/password' && method === 'PUT') {
+        if (user.password !== body.currentPassword)
+            return fail(422, 'BSN001', 'A senha atual não confere.');
+        user.password = body.newPassword;
+        return ok(issueSession(db, user));
+    }
+    if (path === '/auth/preferences' && method === 'GET')
+        return ok(db.preferences.get(user.id) ?? { textScale: 100, theme: 'LIGHT', vlibrasEnabled: false });
+    if (path === '/auth/preferences' && method === 'PUT') {
+        db.preferences.set(user.id, body);
+        return ok(body);
+    }
+    if (path === '/dashboard/overview')
+        return ok(dashboard(query));
     if (path === '/inventory/products' && method === 'GET')
         return ok(db.products.filter(item => query.get('active') !== 'true' || item.active));
     if (path === '/inventory/products' && method === 'POST') {
@@ -239,7 +317,7 @@ export async function useFakeApi(page, { clock = true } = {}) {
         const reply = result => route.fulfill({ status: result.status, contentType: 'application/json', body: result.body === undefined ? '' : JSON.stringify(result.body) });
         // Sessão como na API real: token de acesso no cabeçalho Bearer e renovação pelo "cookie" (aqui, estado do teste).
         if (path === '/auth/login') {
-            const found = users.find(item => item.login === body?.login && item.password === body?.password);
+            const found = db.users.find(item => item.active && item.login === body?.login && item.password === body?.password);
             if (!found)
                 return reply(fail(401, 'AUTH003', 'Usuário ou senha inválidos.'));
             db.refreshUser = found;

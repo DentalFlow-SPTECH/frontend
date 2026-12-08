@@ -1,4 +1,4 @@
-import { CalendarSync, Clock, MessageCircle, Phone, RotateCcw, Sparkles, Stethoscope, StickyNote, UserRound, UserX, X } from 'lucide-react';
+import { CalendarSync, Clock, MessageCircle, Phone, RotateCcw, ClipboardList, Stethoscope, StickyNote, UserRound, UserX, X } from 'lucide-react';
 import { Alert, Avatar, Button, ButtonLink, ConfirmDialog, DefinitionList, ExternalButton, StepTrack } from '../../../component/ui/index.js';
 import { ageOf, brl, dateLong, maskPhone, telLink, whatsappLink } from '../../../component/format.js';
 import { appointmentStatus, statusOrder } from '../../../component/appointment_status.js';
@@ -35,7 +35,7 @@ export function AppointmentDetail({ item, today, actions }) {
         </div>
         <DefinitionList items={[
             { icon: Clock, label: 'Horário', value: `${item.date === today ? 'Hoje' : dateLong(item.date)}, ${item.time} às ${item.endTime} · ${item.duration} min` },
-            { icon: Sparkles, label: 'Procedimento', value: `${item.procedureName}${item.procedure?.price ? ` · ${brl(item.procedure.price)}` : ''}` },
+            { icon: ClipboardList, label: 'Procedimento', value: `${item.procedureName}${item.procedure?.price ? ` · ${brl(item.procedure.price)}` : ''}` },
             { icon: Stethoscope, label: 'Dentista', value: item.dentistName },
             { icon: StickyNote, label: 'Observação', value: item.notes },
         ]}/>

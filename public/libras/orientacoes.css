@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; }
+body { position: relative; margin: 0; font: 1rem/1.55 system-ui, sans-serif; }
+main { padding: 14px min(50%, 328px) 16px 16px; }
+h1 { font-size: 1.15rem; line-height: 1.2; }
+p { margin: 0 0 12px; }
+
+/* O avatar usa posição fixa. O contêiner dá a ele uma coluna própria sem cobrir as orientações. */
+#vlibras-app-root[data-active="true"] {
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: min(320px, 100%);
+    min-height: 430px;
+    transform: translateZ(0);
+}
+@media (max-width: 575px) {
+    main { padding-inline-end: 60px; }
+    #vlibras-app-root[data-active="true"] { position: relative; inset: auto; margin-inline: auto; }
+}

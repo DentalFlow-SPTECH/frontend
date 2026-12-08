@@ -5,7 +5,13 @@ export function createPatientRepository({ api, lookups, cep, clinicId }) {
     return {
         list: () => lookups.patients(),
         get: id => api.patient.get(id),
+        history: id => api.patient.history(id),
         findAddress: value => cep.lookup(value),
+        async setActive(id, active) {
+            const saved = await api.patient.setActive(id, active);
+            lookups.invalidate('patient');
+            return saved;
+        },
         async create(form) {
             const saved = await api.patient.create(toPatientPayload(form, clinicId()));
             lookups.invalidate('patient');

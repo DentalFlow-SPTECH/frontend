@@ -11,3 +11,8 @@ A escolha entre propostas também entra, porque vira calibração do gosto:
 `- AAAA-MM-DD | escolha | o que foi escolhido e o que a escolha cega apontou | sinal, ainda não regra | nenhum`
 
 <!-- kit-frontend:correcoes -->
+
+- 2026-12-08 | escolha | “Aprovar as duas fases” | manter as prévias de acessos, senha, ficha, conflito na agenda e controles de acessibilidade como base da entrega | interface das fases 4 e 5
+- 2026-12-08 | Agenda e Estoque | verificador encontrou cartões cortados e rolagem horizontal ao aumentar a fonte para 200% | usar lista quando a grade não comportar os textos e dimensionar colunas de situação em rem | Agenda, Estoque e navegação
+- 2026-12-08 | Painel | verificador apontou nomes acessíveis das regiões de tabela diferentes dos títulos visíveis | nomear cada região pelo título da seção | evolução, dentistas e procedimentos
+- 2026-12-08 | escolha | “eu aprovo adicione isso ao plano de trabalho” | Início fixo, grupos Atendimento e Gestão recolhíveis, barra em ícones e configurações no perfil | navegação e conta

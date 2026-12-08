@@ -1,5 +1,5 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, MessageCircle, Plus, Stethoscope } from 'lucide-react';
-import { Button, ButtonLink, Chips, ErrorState, ExternalButton, IconButton, PageHeader, Panel, Segmented, Skeleton } from '../../../component/ui/index.js';
+import { Button, ButtonLink, Chips, ErrorState, ExternalButton, PageHeader, Panel, Segmented, Skeleton } from '../../../component/ui/index.js';
 import { whatsappLink } from '../../../component/format.js';
 import { reminderText } from '../model/agenda_model.js';
 import { useAgendaViewModel } from '../view_model/use_agenda_view_model.js';
@@ -13,15 +13,15 @@ export function AgendaPage() {
         <PageHeader title="Agenda" subtitle={`${vm.title}${vm.view === 'mes' ? '' : ` · ${vm.total} ${vm.total === 1 ? 'consulta' : 'consultas'}`}`}
             actions={<>
                 <div className={styles.nav}>
-                    <IconButton label="Período anterior" icon={ChevronLeft} variant="secondary" onClick={() => vm.shift(-1)}/>
+                    <Button icon={ChevronLeft} size="sm" variant="secondary" onClick={() => vm.shift(-1)}>Período anterior</Button>
                     <Button variant="secondary" onClick={vm.goToday}>Hoje</Button>
-                    <IconButton label="Próximo período" icon={ChevronRight} variant="secondary" onClick={() => vm.shift(1)}/>
+                    <Button icon={ChevronRight} size="sm" variant="secondary" onClick={() => vm.shift(1)}>Próximo período</Button>
                 </div>
                 <Segmented label="Visão da agenda" options={vm.viewOptions} value={vm.view} onChange={vm.setView}/>
-                <ButtonLink to={vm.newLink} icon={Plus} className={styles.newDesktop}>Agendar consulta</ButtonLink>
+                <ButtonLink to={vm.newLink} icon={Plus}>Agendar consulta</ButtonLink>
             </>}/>
         <div className={styles.filters}>
-            <Chips label="Filtrar por dentista" options={vm.dentistOptions} value={vm.dentistId} onChange={vm.setDentist}/>
+            <Chips label="Filtrar por dentista" options={vm.dentistOptions} value={vm.dentistId} onChange={vm.setDentist} wrap/>
             <Legend/>
         </div>
         {vm.next && <NextBanner compact={!vm.wide} item={vm.next} label={vm.nextLabel} busy={vm.actions.busy} onStart={() => vm.actions.change(vm.next, 'EM_ATENDIMENTO')} onOpen={() => vm.select(vm.next)}/>}
@@ -30,7 +30,6 @@ export function AgendaPage() {
             : vm.view === 'mes' ? <MonthView vm={vm}/>
             : <TimeGrid label={`Agenda: ${vm.title}`} columns={vm.columns} from={vm.hours.from} to={vm.hours.to} hourHeight={vm.wide ? 80 : 68} now={vm.now}
                 onSelect={vm.select} onCreate={vm.createAt} selectedId={vm.selected?.id} showDentist={!vm.dentistId && !vm.byDentist}/>}
-        <ButtonLink to={vm.newLink} icon={Plus} className={styles.fab}>Agendar</ButtonLink>
         <Panel open={Boolean(vm.selected)} onOpenChange={open => { if (!open) vm.select(null); }} title="Consulta">
             {vm.selected && <AppointmentDetail item={vm.selected} today={vm.today} actions={vm.actions}/>}
         </Panel>

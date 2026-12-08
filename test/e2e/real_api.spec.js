@@ -13,46 +13,78 @@ async function signIn(page, login) {
     await expect(page).toHaveURL(/#\/hoje/);
 }
 
-test('recepção cadastra paciente, agenda, confirma e a API recusa o painel', async ({ page, isMobile }) => {
+test('recepção agenda e dá baixa, e a dentista fecha o mapa com o atendimento', async ({ page, isMobile }) => {
     test.skip(isMobile, 'um fluxo completo basta para a integração');
+    test.setTimeout(90_000);
     const stamp = Date.now().toString().slice(-8);
     await signIn(page, 'carla');
     await page.goto('./#/pacientes/novo');
     await page.getByLabel('Nome completo').fill(`Teste Integração ${stamp}`);
     await page.getByLabel('CPF').fill(`900${stamp}`);
-    await page.getByLabel('CEP').fill('01234567');
+    await page.getByLabel('CEP', { exact: true }).fill('01234567');
     await page.getByLabel('Bairro').fill('Centro');
     await page.getByLabel('Rua', { exact: true }).fill('Rua do Teste');
     await page.getByLabel('Número').fill('1');
     await page.getByRole('button', { name: 'Salvar paciente' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Teste Integração ${stamp}`);
     await page.getByRole('link', { name: 'Agendar consulta' }).click();
-    await page.getByRole('group', { name: 'Dentista' }).getByRole('button').first().click();
+    await page.getByRole('group', { name: 'Dentista' }).getByRole('button', { name: 'Dra. Ana', exact: true }).click();
     await page.getByRole('combobox', { name: 'Procedimento' }).click();
     await page.getByRole('option').first().click();
-    await page.getByLabel('Data').fill('2026-12-01');
+    const testDate = new Date(Date.UTC(2030, 0, 1 + Math.floor(Date.now() / 1000) % 10000)).toISOString().slice(0, 10);
+    await page.getByLabel('Data', { exact: true }).fill(testDate);
     await page.getByLabel('Horário').fill('07:05');
     await page.getByRole('button', { name: 'Agendar consulta' }).click();
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: `Teste Integração ${stamp}` })).toBeVisible();
     await panel.getByRole('button', { name: 'Confirmar' }).click();
     await expect(page.getByText(/confirmada/).first()).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Iniciar atendimento' })).toBeVisible();
+    await panel.getByRole('button', { name: 'Iniciar atendimento' }).click();
+    await panel.getByRole('button', { name: 'Concluir atendimento' }).click();
+    await expect(panel.getByText('Atendimento concluído', { exact: true })).toBeVisible();
     const response = await page.evaluate(async password => {
         const headers = { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/json' };
         const login = await (await fetch('/dentalflow-api/v1/auth/login', { method: 'POST', headers, body: JSON.stringify({ login: 'carla', password }) })).json();
-        return (await fetch('/dentalflow-api/v1/dashboard?year=2026&month=10', { headers: { ...headers, Authorization: `Bearer ${login.data.accessToken}` } })).status;
+        return (await fetch('/dentalflow-api/v1/dashboard/overview?year=2026&month=10', { headers: { ...headers, Authorization: `Bearer ${login.data.accessToken}` } })).status;
     }, process.env.E2E_PASSWORD ?? 'senha123');
     expect(response).toBe(403);
+
+    await page.goto('./#/hoje');
+    await page.getByRole('button', { name: /menu da conta/ }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+    await signIn(page, 'ana');
+    await page.goto('./#/mapa/novo?data=' + testDate);
+    await expect(page.getByLabel('Paciente', { exact: true })).toHaveValue('Teste Integração ' + stamp);
+    await page.getByRole('button', { name: 'Marcar todos como conferidos' }).click();
+    await page.getByRole('button', { name: 'Salvar mapa' }).click();
+    await page.getByRole('button', { name: 'Fechar mapa' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Fechar mapa' }).click();
+    await expect(page.getByText('Mapa fechado e conferido').first()).toBeVisible();
 });
 
 test('dentista vê o painel e o mapa do dia vindos da API', async ({ page, isMobile }) => {
     test.skip(isMobile, 'um fluxo completo basta para a integração');
     await signIn(page, 'ana');
-    await page.goto('./#/painel');
-    await expect(page.getByText('Saldo do mês')).toBeVisible();
+    await page.goto('./#/painel?mes=2026-10');
+    await expect(page.getByRole('heading', { name: 'Painel de outubro' })).toBeVisible();
+    const indicators = page.getByLabel('Indicadores de outubro');
+    await expect(indicators.getByText('Resultado real', { exact: true })).toBeVisible();
+    await expect(indicators.getByText('R$ 26.445,50', { exact: true })).toBeVisible();
     await page.goto('./#/mapa');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mapa do dia');
     await page.goto('./#/estoque');
     await expect(page.getByRole('link', { name: /Luva de procedimento/ })).toBeVisible();
+});
+
+test('a conta salva e recupera as preferências no sistema com MySQL', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'um fluxo completo basta para a integração');
+    await signIn(page, 'ana');
+    await page.getByRole('button', { name: /menu da conta/ }).click();
+    await page.getByRole('menuitem', { name: 'Configurações' }).click();
+    await page.getByRole('radio', { name: 'Alto contraste' }).check();
+    await expect(page.getByText('Preferências salvas.', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Alto contraste' })).toBeChecked();
+    await page.getByRole('button', { name: 'Restaurar padrão' }).click();
+    await expect(page.getByText('Preferências salvas.', { exact: true })).toBeVisible();
 });

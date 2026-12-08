@@ -10,6 +10,12 @@ export function createAuthRepository({ api, session, lookups }) {
             session.start(data);
             return data.user;
         },
+        async changePassword(currentPassword, newPassword) {
+            const data = await api.auth.changePassword({ currentPassword, newPassword });
+            session.start(data);
+        },
+        preferences: () => api.auth.preferences(),
+        updatePreferences: values => api.auth.updatePreferences(values),
         // Encerra na hora no navegador e avisa a API para revogar o cookie (sem esperar a resposta).
         signOut() {
             lookups.invalidate();

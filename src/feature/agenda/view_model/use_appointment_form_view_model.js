@@ -21,6 +21,7 @@ export function useAppointmentFormViewModel() {
     const [form, setForm] = useState(null);
     const [errors, setErrors] = useState({});
     const [failure, setFailure] = useState('');
+    const [serverConflict, setServerConflict] = useState(false);
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
     const [search, setSearch] = useState('');
@@ -45,7 +46,8 @@ export function useAppointmentFormViewModel() {
     const duration = procedure?.durationMinutes || defaultDuration;
     const dayItems = day.data?.byDate?.[current?.date] ?? [];
     const candidate = current?.time && current?.dentistId ? { id: editing ? Number(id) : -1, dentistId: Number(current.dentistId), start: minutesOf(current.time), end: minutesOf(current.time) + duration } : null;
-    const conflicts = candidate ? conflictsWith(dayItems, candidate) : [];
+    const slotChanged = !editing || (initial && ['date', 'time', 'dentistId', 'procedureId', 'patientId'].some(field => initial[field] !== current?.[field]));
+    const conflicts = candidate && slotChanged ? conflictsWith(dayItems, candidate) : [];
 
     // Horários livres do dentista no dia, de 30 em 30 minutos, considerando a duração do procedimento.
     const busyRanges = current?.dentistId ? dayItems.filter(item => String(item.dentistId) === current.dentistId && !['CANCELADO', 'FALTOU'].includes(item.status) && item.id !== Number(id)) : [];
@@ -66,18 +68,23 @@ export function useAppointmentFormViewModel() {
     const term = normalizeText(search);
     const termDigits = digits(search);
     const patientResults = term
-        ? patients.filter(item => normalizeText(item.name).includes(term) || (termDigits.length >= 3 && (digits(item.cpf).includes(termDigits) || digits(item.phone).includes(termDigits)))).slice(0, 8)
+        ? patients.filter(item => item.active !== false && (normalizeText(item.name).includes(term) || (termDigits.length >= 3 && (digits(item.cpf).includes(termDigits) || digits(item.phone).includes(termDigits))))).slice(0, 8)
         : [];
 
     function change(field, value) {
         setForm({ ...current, [field]: value });
         setErrors(found => ({ ...found, [field]: undefined }));
         setFailure('');
+        setServerConflict(false);
         setDirty(true);
     }
 
     async function submit() {
+        if (busy || conflicts.length || serverConflict)
+            return;
         const found = validateAppointment(current);
+        if (!editing && patient?.active === false)
+            found.patientId = 'Escolha um paciente ativo.';
         setErrors(found);
         if (Object.keys(found).length)
             return;
@@ -90,7 +97,12 @@ export function useAppointmentFormViewModel() {
             navigate(`/agenda?ver=dia&data=${current.date}&consulta=${saved.id}`);
         }
         catch (error) {
-            setFailure(error.message);
+            if (error.code === 'AGD001') {
+                setServerConflict(true);
+                day.reload();
+            }
+            else
+                setFailure(error.message);
         }
         finally {
             setBusy(false);
@@ -119,7 +131,7 @@ export function useAppointmentFormViewModel() {
         form: current, errors, failure, busy,
         patients, dentists, procedures, patient, procedure, duration,
         search, setSearch, patientResults,
-        freeSlots, slotsLoading: day.loading, conflicts,
+        freeSlots, slotsLoading: day.loading, conflict: conflicts.length > 0 || serverConflict,
         // Poucos dentistas cabem em chips; acima disso, a escolha vira busca para a tela não encher de botões.
         dentistPicker: dentists.length > maxDentistChips ? 'search' : 'chips',
         dentistOptions: dentists.map(dentist => ({ value: String(dentist.id), label: firstName(dentist.name), avatar: dentist.name })),

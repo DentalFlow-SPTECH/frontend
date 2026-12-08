@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { CalendarPlus, Cake, ChevronRight, IdCard, Mail, MapPin, MessageCircle, Pencil, Phone, Search, UserPlus, UserRound, Users } from 'lucide-react';
-import { AddressFields, Alert, Avatar, Button, ButtonLink, Card, DefinitionList, EmptyState, ErrorState, ExternalButton, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
-import { ageOf, dateShort, maskCep, maskCpf, maskPhone, telLink, whatsappLink } from '../../../component/format.js';
+import { AddressFields, Alert, Avatar, Button, ButtonLink, Card, ConfirmDialog, DefinitionList, EmptyState, ErrorState, ExternalButton, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Skeleton, StatusPill } from '../../../component/ui/index.js';
+import { ageOf, brl, dateShort, maskCep, maskCpf, maskPhone, telLink, timeOf, whatsappLink } from '../../../component/format.js';
 import { patientSummary } from '../model/patient_model.js';
 import { usePatientDetailViewModel, usePatientFormViewModel, usePatientListViewModel } from '../view_model/use_patient_view_models.js';
+import { paymentLabels } from '../../daily_map/model/daily_map_model.js';
 import styles from './patient.module.css';
 
 export function PatientListPage() {
@@ -30,12 +31,12 @@ export function PatientListPage() {
                             return <li key={patient.id} className={styles.row}>
                                 <Link to={`/pacientes/${patient.id}`} className={styles.rowMain}>
                                     <Avatar name={patient.name}/>
-                                    <span className={styles.rowText}><b>{patient.name}</b><small>{patientSummary(patient) || 'Sem dados adicionais'}</small></span>
+                                    <span className={styles.rowText}><b>{patient.name}</b><small>{patient.active === false ? 'Paciente inativo' : patientSummary(patient) || 'Sem dados adicionais'}</small></span>
                                     <span className={styles.rowPhone}><span className="sr-only">Celular: </span>{patient.phone ? maskPhone(patient.phone) : '—'}</span>
                                     <span className={styles.rowCpf}><span className="sr-only">CPF: </span>{maskCpf(patient.cpf)}</span>
                                     <ChevronRight aria-hidden="true" className={styles.chevron}/>
                                 </Link>
-                                {whatsapp && <a className={styles.whats} href={whatsapp} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${patient.name}`}><MessageCircle aria-hidden="true"/></a>}
+                                {whatsapp && <a className={styles.whats} href={whatsapp} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${patient.name}`}><MessageCircle aria-hidden="true"/>WhatsApp</a>}
                             </li>;
                         })}
                     </ul>
@@ -56,25 +57,61 @@ export function PatientDetailPage() {
     const whatsapp = whatsappLink(patient.phone);
     const tel = telLink(patient.phone);
     return <>
-        <PageHeader title={patient.name} back={{ to: '/pacientes', label: 'Pacientes' }}
-            actions={<ButtonLink to={`/pacientes/${patient.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}/>
+        <PageHeader title={patient.name} subtitle={vm.active ? 'Paciente ativo' : 'Paciente inativo'} back={{ to: '/pacientes', label: 'Pacientes' }}
+            actions={<div className={styles.recordActions}>
+                <ButtonLink to={`/pacientes/${patient.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>
+                <Button variant={vm.active ? 'danger' : 'secondary'} onClick={() => vm.showConfirm(true)}>{vm.active ? 'Inativar paciente' : 'Reativar paciente'}</Button>
+            </div>}/>
         <div className={styles.detail}>
             <Card className={styles.profile}>
                 <Avatar name={patient.name} size="xl"/>
                 <div><p className={styles.profileName}>{patient.name}</p><p className={styles.muted}>{[age !== null && `${age} anos`, patient.neighborhood].filter(Boolean).join(' · ')}</p></div>
                 <div className={styles.profileActions}>
-                    <ButtonLink to={`/agenda/nova?paciente=${patient.id}`} icon={CalendarPlus}>Agendar consulta</ButtonLink>
+                    {vm.active && <ButtonLink to={`/agenda/nova?paciente=${patient.id}`} icon={CalendarPlus}>Agendar consulta</ButtonLink>}
                     {whatsapp && <ExternalButton href={whatsapp} variant="whatsapp" icon={MessageCircle}>WhatsApp</ExternalButton>}
                     {tel && <a href={tel} className={styles.callLink}><Phone aria-hidden="true"/>Ligar</a>}
                 </div>
             </Card>
+            <PatientHistory vm={vm}/>
             <div className={styles.cards}>
                 <Card title="Contato"><DefinitionList items={[{ icon: Phone, label: 'Celular', value: patient.phone && maskPhone(patient.phone) }, { icon: Mail, label: 'E-mail', value: patient.email }]}/></Card>
                 <Card title="Documento"><DefinitionList items={[{ icon: IdCard, label: 'CPF', value: maskCpf(patient.cpf) }, { icon: Cake, label: 'Nascimento', value: patient.birthDate && `${dateShort(patient.birthDate)}${age !== null ? ` · ${age} anos` : ''}` }]}/></Card>
                 <Card title="Endereço"><DefinitionList items={[{ icon: MapPin, label: 'Rua e número', value: patient.address }, { icon: MapPin, label: 'Bairro e CEP', value: `${patient.neighborhood} · ${maskCep(patient.zipCode)}` }]}/></Card>
             </div>
         </div>
+        <ConfirmDialog open={vm.confirming} onOpenChange={vm.showConfirm} title={vm.active ? 'Inativar paciente?' : 'Reativar paciente?'}
+            description={vm.active ? 'A ficha e as consultas marcadas serão preservadas. Para agendar um novo atendimento, reative o paciente.' : 'O paciente ficará disponível para novos agendamentos.'}
+            confirmLabel={vm.active ? 'Inativar paciente' : 'Reativar paciente'} tone={vm.active ? 'danger' : 'primary'} busy={vm.busy} onConfirm={vm.changeStatus}>
+            {vm.failure && <Alert tone="danger">{vm.failure}</Alert>}
+        </ConfirmDialog>
     </>;
+}
+
+function PatientHistory({ vm }) {
+    if (vm.history.error)
+        return <Card title="Histórico do paciente"><ErrorState error={vm.history.error} onRetry={vm.history.reload}/></Card>;
+    if (vm.history.firstLoad)
+        return <Card title="Histórico do paciente"><Skeleton rows={2} height={54}/></Card>;
+    return <div className={styles.history}>
+        <Card title="Histórico de consultas">
+            {vm.visits.total ? <Paginated pager={vm.visits} noun="consultas"><ul className={styles.historyRows}>
+                {vm.visits.items.map(visit => <li key={visit.id}>
+                    <div><Link to={'/agenda?ver=dia&data=' + visit.scheduledAt.slice(0, 10) + '&consulta=' + visit.id}>{visit.procedure}</Link>
+                        <small>{dateShort(visit.scheduledAt)} · {timeOf(visit.scheduledAt)} · {visit.dentist}</small></div>
+                    <StatusPill status={visit.status}/>
+                </li>)}
+            </ul></Paginated> : <p className={styles.muted}>Nenhuma consulta registrada.</p>}
+        </Card>
+        {vm.canSeePayments && <Card title="Pagamentos">
+            {vm.payments.total ? <Paginated pager={vm.payments} noun="pagamentos"><ul className={styles.historyRows}>
+                {vm.payments.items.map(payment => <li key={payment.id}>
+                    <div><strong>{paymentLabels[payment.paymentCode] ?? 'Forma de pagamento não informada'}</strong>
+                        <small>{[dateShort(payment.date), payment.procedure].filter(Boolean).join(' · ')}</small></div>
+                    <strong>{payment.value == null ? 'Valor não informado' : brl(payment.value)}</strong>
+                </li>)}
+            </ul></Paginated> : <p className={styles.muted}>Nenhum pagamento registrado.</p>}
+        </Card>}
+    </div>;
 }
 
 export function PatientFormPage() {

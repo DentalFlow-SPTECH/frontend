@@ -1,4 +1,4 @@
-import { toClinicPayload, toDentistPayload, toProcedurePayload, toUserPayload } from '../model/clinic_model.js';
+import { toClinicPayload, toDentistPayload, toProcedurePayload, toUserPayload, userProfileFields } from '../model/clinic_model.js';
 
 // Clínica, dentistas, procedimentos e usuários. Escrita é exclusiva de DENTISTA (a API responde 403 para a recepção).
 export function createClinicRepository({ api, lookups, cep, clinicId }) {
@@ -23,5 +23,8 @@ export function createClinicRepository({ api, lookups, cep, clinicId }) {
             return saved;
         },
         createUser: form => api.user.create(toUserPayload(form, clinicId())),
+        users: () => api.user.list(),
+        updateUser: (id, form) => api.user.update(id, userProfileFields(form)),
+        setUserActive: (id, active) => api.user.setActive(id, active),
     };
 }

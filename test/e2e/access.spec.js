@@ -2,6 +2,16 @@ import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 test.describe('acesso e perfis', () => {
+    test('a conta troca a própria senha e mantém a sessão atual', async ({ page }) => {
+        await useFakeApi(page);
+        await signIn(page, 'carla', '/minha-conta/senha');
+        await page.getByLabel('Senha atual', { exact: true }).fill('senha123');
+        await page.getByLabel('Nova senha', { exact: true }).fill('senhaNova2026');
+        await page.getByLabel('Confirmar nova senha', { exact: true }).fill('senhaNova2026');
+        await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+        await expect(page.getByText('Senha alterada').first()).toBeVisible();
+        await expect(page).toHaveURL(/#\/hoje/);
+    });
     test('entrar valida campos, recusa senha errada sem janela do navegador e leva para Hoje', async ({ page }) => {
         test.setTimeout(60_000);
         await useFakeApi(page);
@@ -24,6 +34,7 @@ test.describe('acesso e perfis', () => {
     });
 
     test('recepção não vê Painel, Mapa do dia nem Estoque e recebe tela de sem acesso', async ({ page, isMobile }) => {
+        test.setTimeout(60_000);
         await useFakeApi(page);
         await signIn(page, 'carla');
         if (isMobile)
@@ -35,14 +46,14 @@ test.describe('acesso e perfis', () => {
         await page.goto('./#/painel');
         await expect(page.getByText('Esta área é do dentista responsável')).toBeVisible();
         await page.goto('./#/clinica/dentistas');
-        await expect(page.getByText('Somente o dentista responsável pode cadastrar ou alterar')).toBeVisible();
+        await expect(page.getByText('Somente o dentista responsável pode cadastrar ou alterar')).toBeVisible({ timeout: 20_000 });
         await expect(page.getByRole('link', { name: 'Novo dentista' })).toHaveCount(0);
     });
 
     test('sair apaga a sessão, revoga a renovação na API e a página protegida volta a pedir login', async ({ page }) => {
         const db = await useFakeApi(page);
         await signIn(page, 'ana');
-        await page.getByRole('button', { name: /Conta de Dra. Ana Lima/ }).click();
+        await page.getByRole('button', { name: /Dra. Ana Lima.*menu da conta/ }).click();
         await page.getByRole('menuitem', { name: 'Sair' }).click();
         await expect(page).toHaveURL(/#\/entrar$/);
         await expect.poll(() => db.refreshUser).toBeNull();

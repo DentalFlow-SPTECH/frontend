@@ -2,7 +2,7 @@
 .links { display: flex; flex-direction: column; gap: 10px; }
 .hubLink { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--radius-lg); background: var(--card); border: 1px solid var(--border); color: var(--foreground); text-decoration: none; }
 .hubLink:hover { border-color: var(--input); }
-.hubLink b { display: block; font-size: 17px; } .hubLink small { display: block; color: var(--muted-foreground); font-size: 14.5px; }
+.hubLink b { display: block; font-size: 1.0625rem; } .hubLink small { display: block; color: var(--muted-foreground); font-size: 0.90625rem; }
 .hubLink > svg { margin-left: auto; width: 20px; height: 20px; color: var(--muted-foreground); flex: none; }
 .hubIcon { width: 48px; height: 48px; border-radius: 14px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; flex: none; }
 .hubIcon svg { width: 24px; height: 24px; }
@@ -16,25 +16,25 @@
 .item { display: grid; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 14px; color: var(--foreground); text-decoration: none; }
 a.item:hover { background: var(--card-soft); }
 .itemText { min-width: 0; }
-.itemText b { display: block; font-size: 16.5px; } .itemText small { display: block; color: var(--muted-foreground); font-size: 14px; }
-.itemMeta { color: var(--muted-foreground); font-size: 15px; white-space: nowrap; }
-.itemPrice { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.itemText b { display: block; font-size: 1.03125rem; } .itemText small { display: block; color: var(--muted-foreground); font-size: 0.875rem; }
+.itemMeta { color: var(--muted-foreground); font-size: 0.9375rem; white-space: nowrap; }
+.itemPrice { font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .itemIcon { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; }
 .itemIcon svg { width: 21px; height: 21px; }
 .itemAction { width: 18px; height: 18px; color: var(--muted-foreground); }
 .sectionTitle { display: inline-flex; align-items: center; gap: 10px; }
 .sectionTitle svg { width: 20px; height: 20px; color: var(--primary); }
-.note {display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 14.5px; margin-top: 16px; }
+.note {display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 0.90625rem; margin-top: 16px; }
 .note svg { width: 18px; height: 18px; flex: none; }
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .role { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--border); background: var(--card); color: var(--foreground); }
-.role b { display: block; font-size: 16.5px; } .role small { display: block; color: var(--muted-foreground); font-size: 14px; margin-top: 2px; }
+.role b { display: block; font-size: 1.03125rem; } .role small { display: block; color: var(--muted-foreground); font-size: 0.875rem; margin-top: 2px; }
 .role[aria-checked=true] { border: 2px solid var(--primary); background: var(--primary-soft); }
 @media (max-width: 899px) { .hub { grid-template-columns: 1fr; } }
 @media (max-width: 599px) {
   .roles { grid-template-columns: 1fr; }
   .item { grid-template-columns: 44px minmax(0, 1fr) 24px; }
   .itemMeta { display: none; }
-  .itemPrice { grid-column: 2; grid-row: 2; margin-top: -6px; font-size: 15px; }
+  .itemPrice { grid-column: 2; grid-row: 2; margin-top: -6px; font-size: 0.9375rem; }
   div.item { grid-template-columns: 44px minmax(0, 1fr); }
 }

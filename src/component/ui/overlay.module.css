@@ -9,7 +9,7 @@
 @keyframes slideLeft { from { transform: translateX(24px); opacity: .4; } }
 .handle { display: none; }
 .panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px 4px; }
-.panelTitle { font-size: 14px; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .8px; margin: 0; }
+.panelTitle { font-size: 0.875rem; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .8px; margin: 0; }
 .close { width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; display: grid; place-items: center; color: var(--foreground); }
 .close:hover { background: var(--muted); }
 .close svg { width: 22px; height: 22px; }
@@ -27,15 +27,15 @@
 .dialog { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); background: var(--card); border-radius: 24px; padding: 26px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 12px; animation: pop .16s ease-out; }
 @keyframes pop { from { transform: translate(-50%, -46%); opacity: 0; } }
 .dialog:focus { outline: none; }
-.dialogTitle { font-size: 21px; font-weight: 800; margin: 0; }
-.dialogText { color: var(--muted-foreground); font-size: 16px; line-height: 1.5; margin: 0; }
+.dialogTitle { font-size: 1.3125rem; font-weight: 800; margin: 0; }
+.dialogText { color: var(--muted-foreground); font-size: 1rem; line-height: 1.5; margin: 0; }
 .dialogActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 @media (max-width: 479px) { .dialogActions > * { flex: 1; } }
 
 .menu { z-index: 50; min-width: 220px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 6px; box-shadow: var(--shadow-lg); animation: fade .12s ease-out; }
-.menuItem { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; outline: none; color: var(--foreground); }
+.menuItem { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 0.9375rem; cursor: pointer; outline: none; color: var(--foreground); }
 .menuItem svg { width: 19px; height: 19px; color: var(--muted-foreground); }
 .menuItem[data-highlighted] { background: var(--muted); }
 .menuDanger, .menuDanger svg { color: var(--destructive); }
-.menuLabel { padding: 10px 12px 6px; font-size: 14px; color: var(--muted-foreground); }
+.menuLabel { padding: 10px 12px 6px; font-size: 0.875rem; color: var(--muted-foreground); }
 .separator { height: 1px; background: var(--border); margin: 6px 4px; }

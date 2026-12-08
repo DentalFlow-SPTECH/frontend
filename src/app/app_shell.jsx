@@ -1,26 +1,36 @@
-import { useEffect } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Ellipsis, LogOut, MapPinOff, RotateCw, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { Suspense, useEffect } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronRight, Ellipsis, House, LogOut, MapPinOff, RotateCw, Settings, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useAuth } from './app_provider.jsx';
 import { useAppShellViewModel } from './use_app_shell_view_model.js';
-import { Avatar, Button, ButtonLink, DropdownMenu, EmptyState, Panel } from '../component/ui/index.js';
+import { Avatar, Button, ButtonLink, DropdownMenu, EmptyState, Panel, Skeleton } from '../component/ui/index.js';
 import { BrandMark } from '../component/brand.jsx';
+import { AccountPreferencesProvider } from '../feature/account/view_model/account_preferences_provider.jsx';
+import { LibrasLauncher } from '../feature/account/view/libras_launcher.jsx';
+import { DesktopSidebar } from './desktop_sidebar.jsx';
 import styles from './app_shell.module.css';
 
 function Brand() {
-    return <Link to="/hoje" className={styles.brand} aria-label="Dental Flow — Hoje"><BrandMark size={34}/><span>Dental<b>Flow</b></span></Link>;
+    return <Link to="/hoje" className={styles.brand} aria-label="Dental Flow — Hoje">
+        <BrandMark size={34}/><House className={styles.brandFallback} aria-hidden="true"/><span>Dental <b>Flow</b></span>
+    </Link>;
 }
 
-function UserMenu({ vm, compact = false }) {
+function UserMenu({ vm, compact = false, sidebar = false }) {
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
     return <DropdownMenu
-        trigger={<button type="button" className={styles.me} aria-label={`Conta de ${vm.user.name}`}>
+        trigger={<button type="button" className={styles.me} data-sidebar={sidebar || undefined}
+            data-current={pathname.startsWith('/minha-conta/') || undefined}
+            aria-label={vm.user.name + ' ' + vm.role + ' — menu da conta'}>
             <Avatar name={vm.user.name} size="sm"/>
-            {!compact && <span className={styles.meText}><b>{vm.user.name}</b><small>{vm.role}</small></span>}
+            {!compact && <span className={styles.meText} data-sidebar-label><b>{vm.user.name}</b><small>{vm.role}</small></span>}
             {!compact && <ChevronDown aria-hidden="true"/>}
         </button>}
         items={[
             { key: 'who', header: `${vm.user.name} · ${vm.role}` },
             { key: 'sep', separator: true },
+            { key: 'settings', label: 'Configurações', icon: Settings, onSelect: () => navigate('/minha-conta/configuracoes') },
             { key: 'out', label: 'Sair', icon: LogOut, danger: true, onSelect: vm.signOut },
         ]}/>;
 }
@@ -31,23 +41,20 @@ export function AppShell() {
     const { setMoreOpen } = vm;
     useEffect(() => { setMoreOpen(false); }, [location.pathname, setMoreOpen]);
     const moreActive = vm.more.some(item => location.pathname.startsWith(item.to));
-    return <div className={styles.shell}>
-        <a className={styles.skip} href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Ir para o conteúdo</a>
-        <header className={styles.topbar}>
-            <Brand/>
-            <nav className={styles.tabs} aria-label="Navegação principal">
-                {vm.items.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? styles.active : undefined}><item.icon aria-hidden="true"/>{item.label}</NavLink>)}
-            </nav>
-            <UserMenu vm={vm}/>
-        </header>
+    return <AccountPreferencesProvider key={vm.user.id} userId={vm.user.id}><div className={styles.shell}>
+        <a className={styles.skip} href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
+        <DesktopSidebar tabs={vm.tabs} management={vm.more} brand={<Brand/>} account={<UserMenu vm={vm} sidebar/>}/>
         <header className={styles.mobileTop}>
             <Brand/>
             <UserMenu vm={vm} compact/>
         </header>
-        <main id="conteudo" tabIndex={-1} className={styles.main}><Outlet/></main>
+        <main id="conteudo" tabIndex={-1} className={styles.main}>
+            <Suspense fallback={<Skeleton rows={3} height={72}/>}><Outlet/></Suspense>
+            <LibrasLauncher/>
+        </main>
         <nav className={styles.tabbar} aria-label="Navegação principal">
-            {vm.tabs.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? styles.active : undefined}><span className={styles.tabIcon}><item.icon aria-hidden="true"/></span>{item.label}</NavLink>)}
-            <button type="button" className={moreActive ? styles.active : undefined} onClick={() => vm.setMoreOpen(true)} aria-haspopup="dialog"><span className={styles.tabIcon}><Ellipsis aria-hidden="true"/></span>Mais</button>
+            {vm.tabs.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? styles.active : undefined}><span className={styles.tabIcon}><item.icon aria-hidden="true"/></span><span className={styles.tabLabel}>{item.label}</span></NavLink>)}
+            <button type="button" className={moreActive ? styles.active : undefined} onClick={() => vm.setMoreOpen(true)} aria-haspopup="dialog"><span className={styles.tabIcon}><Ellipsis aria-hidden="true"/></span><span className={styles.tabLabel}>Mais</span></button>
         </nav>
         <Panel open={vm.moreOpen} onOpenChange={vm.setMoreOpen} title="Mais opções">
             <ul className={styles.moreList}>
@@ -55,7 +62,7 @@ export function AppShell() {
             </ul>
             <button type="button" className={styles.signOut} onClick={vm.signOut}><LogOut aria-hidden="true"/>Sair da conta</button>
         </Panel>
-    </div>;
+    </div></AccountPreferencesProvider>;
 }
 
 export function RequireAuth({ children }) {

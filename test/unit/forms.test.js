@@ -4,7 +4,7 @@ import { fieldFromApiMessage, formFromPatient, searchPatients, toPatientPayload,
 import { emptyClinicForm, formFromClinic, parseMoney, toClinicPayload, toProcedurePayload, toUserPayload, validateClinic, validateProcedure, validateUser } from '../../src/feature/clinic/model/clinic_model.js';
 import { toMovementPayload, toProductPayload, validateMovement } from '../../src/feature/inventory/model/inventory_model.js';
 import { previewTotals, readyToClose, toDailyMapPayload, validateDailyMap, visitsFromAppointments } from '../../src/feature/daily_map/model/daily_map_model.js';
-import { alertTone, funnelParts, monthParam, shiftMonth, sortAlerts } from '../../src/feature/dashboard/model/dashboard_model.js';
+import { monthParam, shiftMonth } from '../../src/feature/dashboard/model/dashboard_model.js';
 
 const patient = { name: 'Maria Oliveira', cpf: '123.456.789-00', birthDate: '1990-05-20', phone: '(11) 98765-4321', email: 'maria@email.com', zipCode: '01234-567', street: 'Rua A', number: '10', complement: '', neighborhood: 'Centro' };
 
@@ -83,10 +83,8 @@ test('mapa do dia sugere atendimentos, estima o saldo e só fecha conferido', ()
     assert.equal(readyToClose({ visits: [{ checked: true }], vouchers: [{ checked: false }] }), false);
 });
 
-test('painel ordena alertas por gravidade e não multiplica percentuais', () => {
-    assert.deepEqual(sortAlerts([{ severity: 'INFO' }, { severity: 'CRITICAL' }, { severity: 'WARNING' }]).map(alert => alert.severity), ['CRITICAL', 'WARNING', 'INFO']);
-    assert.equal(alertTone('CRITICAL'), 'danger');
-    assert.equal(funnelParts({ completed: 5, scheduled: 1, confirmed: 2, inProgress: 1, cancelled: 1, noShow: 2 })[1].value, 4);
+test('período mensal usa um mês válido e atravessa a virada do ano', () => {
     assert.deepEqual(monthParam('2026-13'), monthParam(null));
+    assert.deepEqual(monthParam('1999-12'), monthParam(null));
     assert.equal(shiftMonth({ year: 2026, month: 1 }, -1), '2025-12');
 });

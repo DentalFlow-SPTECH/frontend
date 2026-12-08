@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Avatar, StatusIconOf } from '../../../component/ui/index.js';
+import { Avatar, StatusIconOf, StatusPill } from '../../../component/ui/index.js';
 import { appointmentStatus } from '../../../component/appointment_status.js';
 import { clock } from '../../../component/format.js';
 import { canScheduleAt, layoutLanes, slotFromOffset } from '../model/agenda_model.js';
@@ -46,7 +46,8 @@ export function TimeGrid({ columns, from, to, hourHeight = 80, now, onSelect, on
             onCreate({ date: column.date, minutes, dentistId: column.dentistId ?? null });
     }
 
-    return <div className={styles.grid} style={{ '--columns': columns.length, '--hour': `${hourHeight}px` }} role="region" aria-label={label}>
+    return <div className={styles.schedule}>
+        <div className={styles.grid} style={{ '--columns': columns.length, '--hour': `${hourHeight}px` }} role="region" aria-label={label}>
         <div className={styles.head}>
             <span className={styles.corner}/>
             {columns.map(column => <div key={column.key} className={`${styles.colHead} ${column.isToday ? styles.today : ''} ${column.past ? styles.past : ''}`}>
@@ -74,6 +75,21 @@ export function TimeGrid({ columns, from, to, hourHeight = 80, now, onSelect, on
                     <span className={styles.nowTime} style={{ top: nowTop }}>{clock(now.minutes)}</span>
                 </>}
             </div>
+        </div>
+        </div>
+        <div className={styles.periodList} role="region" aria-label={label}>
+            {columns.map(column => <section key={column.key} className={styles.periodDay}>
+                <h2>{column.title}</h2>
+                {column.items.length ? <ul>
+                    {column.items.map(item => <li key={item.id}>
+                        <button type="button" className={styles.periodItem} data-selected={item.id === selectedId} onClick={() => onSelect(item)}>
+                            <span><b>{item.time} às {item.endTime}</b><strong>{item.patientName}</strong>
+                                <small>{item.procedureName}{showDentist && ' · ' + item.dentistName}</small></span>
+                            <StatusPill status={item.status}/>
+                        </button>
+                    </li>)}
+                </ul> : <p>Sem consultas</p>}
+            </section>)}
         </div>
     </div>;
 }

@@ -1,35 +1,31 @@
 import { enrich, indexById, toAppointmentPayload } from '../model/agenda_model.js';
 
-// Executa as chamadas com no máximo `limit` em paralelo (semana = 7 dias, mês = até 31 dias).
-async function pooled(values, limit, task) {
-    const results = new Array(values.length);
-    let next = 0;
-    async function worker() {
-        while (next < values.length) {
-            const index = next++;
-            results[index] = await task(values[index]);
-        }
-    }
-    await Promise.all(Array.from({ length: Math.min(limit, values.length) }, worker));
-    return results;
-}
-
 export function createAgendaRepository({ api, lookups, clinicId, user }) {
     async function references() {
         const [dentists, procedures, patients] = await Promise.all([lookups.dentists(), lookups.procedures(), lookups.patients()]);
         return { dentists, procedures, patients, index: { dentists: indexById(dentists), procedures: indexById(procedures), patients: indexById(patients) } };
     }
+    async function byDate(dates) {
+        if (!dates.length)
+            return {};
+        const params = dates.length === 1 ? { date: dates[0] } : { from: dates[0], to: dates.at(-1) };
+        const appointments = await api.appointment.list(params);
+        const groups = Object.fromEntries(dates.map(date => [date, []]));
+        for (const appointment of appointments)
+            groups[appointment.scheduledAt.slice(0, 10)]?.push(appointment);
+        return groups;
+    }
+
     return {
         references,
-        // Agenda de vários dias: a API consulta um dia por vez (GET /appointment?date=).
         async days(dates) {
-            const [refs, lists] = await Promise.all([references(), pooled(dates, 7, date => api.appointment.list({ date }))]);
-            const byDate = Object.fromEntries(dates.map((date, index) => [date, lists[index].map(item => enrich(item, refs.index))]));
-            return { byDate, dentists: refs.dentists, procedures: refs.procedures, patients: refs.patients };
+            const [refs, days] = await Promise.all([references(), byDate(dates)]);
+            const enriched = Object.fromEntries(Object.entries(days).map(([date, items]) => [date, items.map(item => enrich(item, refs.index))]));
+            return { byDate: enriched, dentists: refs.dentists, procedures: refs.procedures, patients: refs.patients };
         },
         async monthCounts(dates) {
-            const lists = await pooled(dates, 6, date => api.appointment.list({ date }));
-            return Object.fromEntries(dates.map((date, index) => [date, lists[index].filter(item => !['CANCELADO'].includes(item.status)).length]));
+            const days = await byDate(dates);
+            return Object.fromEntries(Object.entries(days).map(([date, items]) => [date, items.filter(item => item.status !== 'CANCELADO').length]));
         },
         async get(id) {
             const [refs, appointment] = await Promise.all([references(), api.appointment.get(id)]);

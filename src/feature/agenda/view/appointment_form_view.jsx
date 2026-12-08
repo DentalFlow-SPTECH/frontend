@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, Search, Sparkles, Stethoscope, StickyNote, UserPlus, UserRound, X } from 'lucide-react';
+import { CalendarClock, ClipboardList, Search, Stethoscope, StickyNote, UserPlus, UserRound, X } from 'lucide-react';
 import { Alert, Avatar, Button, ButtonLink, Card, Chips, Combobox, ErrorState, Field, FormGrid, Input, Page, PageHeader, Skeleton, Textarea } from '../../../component/ui/index.js';
 import { ageOf, maskPhone } from '../../../component/format.js';
 import { useAppointmentFormViewModel } from '../view_model/use_appointment_form_view_model.js';
@@ -17,7 +17,7 @@ export function AppointmentFormPage() {
         return <Page width="wide"><PageHeader title={title} back={{ to: '/agenda', label: 'Agenda' }}/><Skeleton rows={4} height={120}/></Page>;
     const { form, summary } = vm;
     const submitLabel = vm.editing ? 'Salvar alterações' : 'Agendar consulta';
-    const conflict = vm.conflicts.length > 0 && <Alert tone="warning" title="Este horário já está ocupado">{vm.conflicts.map(item => `${item.time} · ${item.patientName}`).join('; ')}. Você pode salvar mesmo assim, mas confira com o dentista.</Alert>;
+    const conflict = vm.conflict && <Alert tone="danger" title="Horário ocupado">O dentista já tem uma consulta nesse intervalo. Escolha um horário livre.</Alert>;
     return <Page width="wide">
         <PageHeader title={title} back={{ to: vm.cancelLink, label: vm.editing ? 'Consulta' : 'Agenda' }}/>
         <form className={styles.layout} noValidate onSubmit={event => { event.preventDefault(); vm.submit(); }}>
@@ -32,7 +32,7 @@ export function AppointmentFormPage() {
                         </div>
                         : <>
                             <Field label="Buscar paciente" error={vm.errors.patientId} hint="Digite o nome, o CPF ou o telefone.">
-                                <Input icon={Search} value={vm.search} onChange={event => vm.setSearch(event.target.value)} autoComplete="off" autoFocus/>
+                                <Input icon={Search} value={vm.search} onChange={event => vm.setSearch(event.target.value)} autoComplete="off"/>
                             </Field>
                             {vm.search && <ul className={styles.results} aria-label="Pacientes encontrados">
                                 {vm.patientResults.map(item => <li key={item.id}><button type="button" onClick={() => vm.choosePatient(item)}>
@@ -43,7 +43,7 @@ export function AppointmentFormPage() {
                             <ButtonLink to="/pacientes/novo?agendar=1" variant="ghost" size="sm" icon={UserPlus} className={styles.newPatient}>Cadastrar novo paciente</ButtonLink>
                         </>}
                 </Card>
-                <Card title={<span className={styles.sectionTitle}><Sparkles aria-hidden="true"/>Dentista e procedimento</span>}>
+                <Card title={<span className={styles.sectionTitle}><ClipboardList aria-hidden="true"/>Dentista e procedimento</span>}>
                     <div className={styles.stack}>
                         {vm.dentistPicker === 'chips'
                             ? <div className={styles.field}>
@@ -93,16 +93,16 @@ export function AppointmentFormPage() {
                 <dl>
                     <SummaryRow icon={UserRound} label="Paciente" value={summary.patient}/>
                     <SummaryRow icon={Stethoscope} label="Dentista" value={summary.dentist}/>
-                    <SummaryRow icon={Sparkles} label="Procedimento" value={summary.procedure}/>
+                    <SummaryRow icon={ClipboardList} label="Procedimento" value={summary.procedure}/>
                     <SummaryRow icon={CalendarClock} label="Dia e horário" value={summary.when}/>
                 </dl>
                 {conflict}
-                <Button type="submit" size="lg" block busy={vm.busy}>{submitLabel}</Button>
+                <Button type="submit" size="lg" block busy={vm.busy} disabled={vm.conflict}>{submitLabel}</Button>
                 <ButtonLink to={vm.cancelLink} variant="ghost" block>Cancelar</ButtonLink>
             </aside>
             <div className={styles.bar}>
                 <span className={styles.barText}><b>{summary.patient ?? 'Escolha o paciente'}</b><small>{summary.short}</small></span>
-                <Button type="submit" busy={vm.busy}>{vm.editing ? 'Salvar' : 'Agendar'}</Button>
+                <Button type="submit" busy={vm.busy} disabled={vm.conflict}>{vm.editing ? 'Salvar' : 'Agendar'}</Button>
             </div>
         </form>
     </Page>;

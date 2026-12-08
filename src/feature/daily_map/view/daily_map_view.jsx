@@ -14,9 +14,9 @@ export function DailyMapListPage() {
         <PageHeader title="Mapa do dia" subtitle="Atendimentos, valores e fechamento de cada dia"
             actions={<>
                 <div className={styles.month}>
-                    <IconButton label="Mês anterior" icon={ChevronLeft} variant="secondary" onClick={vm.previous}/>
+                    <Button icon={ChevronLeft} size="sm" variant="secondary" onClick={vm.previous}>Mês anterior</Button>
                     <span>{vm.periodLabel}</span>
-                    <IconButton label="Próximo mês" icon={ChevronRight} variant="secondary" onClick={vm.next} disabled={!vm.canGoNext}/>
+                    <Button icon={ChevronRight} size="sm" variant="secondary" onClick={vm.next} disabled={!vm.canGoNext}>Próximo mês</Button>
                 </div>
                 <ButtonLink to={vm.todayLink} icon={vm.todayDone ? ClipboardList : Plus}>{vm.todayDone ? 'Abrir mapa de hoje' : 'Lançar mapa de hoje'}</ButtonLink>
             </>}/>

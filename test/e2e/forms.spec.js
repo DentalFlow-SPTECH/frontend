@@ -19,13 +19,15 @@ test.describe('formulários integrados', () => {
         await expect(page.getByRole('dialog').getByRole('heading', { name: 'Camila Duarte' })).toBeVisible();
     });
 
-    test('horário ocupado gera aviso, sem bloquear', async ({ page }) => {
+    test('horário ocupado bloqueia o envio e oferece horários livres', async ({ page }) => {
         await useFakeApi(page);
         await signIn(page, 'ana', '/agenda/nova?data=2026-10-28&dentista=3&paciente=2');
         await chooseOption(page, 'Procedimento', 'avalia', /^Avaliação/);
         await page.getByLabel('Horário', { exact: true }).fill('10:10');
-        await expect(page.getByText('Este horário já está ocupado').filter({ visible: true })).toBeVisible();
-        await expect(page.getByText(/10:00 · Ana Clara Mendes/).filter({ visible: true })).toBeVisible();
+        await expect(page.getByText('Horário ocupado', { exact: true }).filter({ visible: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Agendar( consulta)?$/ })).toBeDisabled();
+        await page.getByRole('button', { name: '11:00', exact: true }).click();
+        await expect(page.getByRole('button', { name: /^Agendar( consulta)?$/ })).toBeEnabled();
     });
 
     test('novo paciente valida campos e mostra o CPF duplicado no próprio campo', async ({ page }) => {
@@ -38,7 +40,7 @@ test.describe('formulários integrados', () => {
         await page.getByLabel('CPF').fill('10011122200');
         await expect(page.getByLabel('CPF')).toHaveValue('100.111.222-00');
         await page.getByLabel('Celular / WhatsApp (opcional)').fill('11987654321');
-        await page.getByLabel('CEP').fill('01234567');
+        await page.getByLabel('CEP', { exact: true }).fill('01234567');
         await expect(page.getByText('CEP não encontrado.', { exact: false })).toBeVisible();
         await page.getByLabel('Bairro').fill('Centro');
         await page.getByLabel('Rua', { exact: true }).fill('Rua A');
@@ -62,6 +64,21 @@ test.describe('formulários integrados', () => {
         await expect(page.getByRole('link', { name: /^Gabriel Souza/ })).toBeVisible();
     });
 
+    test('ficha preserva o histórico ao inativar e reativar paciente', async ({ page }) => {
+        await useFakeApi(page);
+        await signIn(page, 'carla', '/pacientes/8');
+        const history = page.getByRole('heading', { name: 'Histórico de consultas' });
+        await expect(history).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Pagamentos' })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Inativar paciente' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Inativar paciente' }).click();
+        await expect(page.getByRole('link', { name: 'Agendar consulta' })).toHaveCount(0);
+        await expect(history).toBeVisible();
+        await page.getByRole('button', { name: 'Reativar paciente' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Reativar paciente' }).click();
+        await expect(page.getByRole('link', { name: 'Agendar consulta' })).toBeVisible();
+    });
+
     test('dentista cadastra procedimento e cria acesso da recepção', async ({ page }) => {
         const db = await useFakeApi(page);
         await signIn(page, 'ana', '/clinica/procedimentos/novo');
@@ -76,10 +93,17 @@ test.describe('formulários integrados', () => {
         await page.getByLabel('Usuário para entrar').fill('Paula');
         await page.getByLabel('Senha inicial').fill('123');
         await page.getByRole('button', { name: 'Criar acesso' }).click();
-        await expect(page.getByText('A senha precisa ter pelo menos 6 caracteres.')).toBeVisible();
+        await expect(page.getByText('A senha precisa ter pelo menos 8 caracteres.')).toBeVisible();
         await page.getByLabel('Senha inicial').fill('senha456');
         await page.getByRole('button', { name: 'Criar acesso' }).click();
         await expect(page.getByText(/Acesso de Paula criado/).first()).toBeVisible();
         expect(db.createdUsers.at(-1)).toMatchObject({ login: 'paula', accessLevel: 'RECEPCIONISTA', dentistId: null, clinicId: 1, active: true });
+        await expect(page.getByRole('heading', { name: 'Acessos da clínica' })).toBeVisible();
+        await page.getByRole('link', { name: 'Editar Paula Reis' }).click();
+        await page.getByLabel('Nome da pessoa').fill('Paula Salles');
+        await page.getByRole('button', { name: 'Salvar alterações' }).click();
+        await page.getByRole('button', { name: 'Desativar Paula Salles' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Desativar acesso' }).click();
+        await expect(page.getByRole('button', { name: 'Reativar Paula Salles' })).toBeVisible();
     });
 });

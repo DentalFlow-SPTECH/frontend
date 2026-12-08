@@ -29,8 +29,9 @@ export function LoginPage() {
                 </Field>
                 <Field label="Senha" error={vm.errors.password}>
                     <Input icon={LockKeyhole} type={vm.showPassword ? 'text' : 'password'} value={vm.form.password} onChange={event => vm.change('password', event.target.value)} autoComplete="current-password"
-                        trailing={<button type="button" onClick={vm.togglePassword} aria-label={vm.showPassword ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={vm.showPassword}>
+                        trailing={<button type="button" data-text onClick={vm.togglePassword} aria-pressed={vm.showPassword}>
                             {vm.showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
+                            {vm.showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                         </button>}/>
                 </Field>
                 <Button type="submit" size="lg" block busy={vm.busy}>Entrar</Button>

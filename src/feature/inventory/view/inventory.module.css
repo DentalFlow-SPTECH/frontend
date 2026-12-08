@@ -2,27 +2,28 @@
 .search { flex: 1; min-width: 220px; max-width: 420px; }
 .notice { margin-bottom: 14px; }
 /* Colunas numa variável só, para o cabeçalho e as linhas alinharem (a situação tem largura fixa, e não `auto`). */
-.items { --cols: 44px minmax(0, 1.4fr) minmax(0, .9fr) 170px 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; }
+.items { --cols: 44px minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 10.625rem) 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; }
 .itemList { list-style: none; }
 .itemHead { grid-template-columns: var(--cols); }
 .itemHead > :nth-child(4), .item > :nth-child(4) { padding-left: 16px; }
+.item > :nth-child(4) > span { max-width: 100%; height: auto; min-height: 28px; white-space: normal; }
 .item { display: grid; grid-template-columns: var(--cols); gap: 14px; align-items: center; padding: 10px 12px; border-radius: 14px; color: var(--foreground); text-decoration: none; }
 .item:hover { background: var(--card-soft); }
 .icon { width: 44px; height: 44px; border-radius: 14px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; }
 .icon svg { width: 21px; height: 21px; }
 .text { min-width: 0; }
-.text b { display: block; font-size: 16.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.text small { display: block; color: var(--muted-foreground); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text b { display: block; font-size: 1.03125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.text small { display: block; color: var(--muted-foreground); font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stock { text-align: right; }
-.stock b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
-.stock small { color: var(--muted-foreground); font-size: 13.5px; }
+.stock b { display: block; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.stock small { color: var(--muted-foreground); font-size: 0.84375rem; }
 .chevron { width: 18px; height: 18px; color: var(--muted-foreground); }
-.usage small { display: block; color: var(--muted-foreground); font-size: 13.5px; margin-top: 6px; }
+.usage small { display: block; color: var(--muted-foreground); font-size: 0.84375rem; margin-top: 6px; }
 .usageBar { display: block; height: 8px; border-radius: 99px; background: var(--muted); overflow: hidden; }
 .usageBar i { display: block; height: 100%; background: var(--primary); border-radius: 99px; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .moveActions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.muted { color: var(--muted-foreground); font-size: 15px; }
+.muted { color: var(--muted-foreground); font-size: 0.9375rem; }
 .history { list-style: none; display: flex; flex-direction: column; }
 .history li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
 .history li:first-child { border-top: 0; padding-top: 0; }
@@ -31,14 +32,14 @@
 .moveIcon[data-type=ENTRADA] { background: var(--success-soft); color: var(--success); }
 .moveIcon[data-type=SAIDA] { background: var(--destructive-soft); color: var(--destructive); }
 .moveIcon[data-type=AJUSTE] { background: var(--info-soft); color: var(--info); }
-.when { text-align: right; font-size: 14.5px; font-variant-numeric: tabular-nums; }
-.when small { display: block; color: var(--muted-foreground); font-size: 13px; }
+.when { text-align: right; font-size: 0.90625rem; font-variant-numeric: tabular-nums; }
+.when small { display: block; color: var(--muted-foreground); font-size: 0.8125rem; }
 .moveForm { display: flex; flex-direction: column; gap: 16px; }
 .cardNote { margin-top: 12px; }
 @media (max-width: 767px) {
   .stats { grid-template-columns: 1fr; gap: 10px; }
   .item { grid-template-columns: 44px minmax(0, 1fr) auto; }
-  .item > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: start; margin-top: -4px; }
+  .item > :nth-child(4) { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin-top: -4px; padding-left: 0; }
   .chevron { display: none; }
   .usage { display: none; }
   .search { max-width: none; flex-basis: 100%; }

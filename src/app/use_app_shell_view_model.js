@@ -42,7 +42,6 @@ export function useAppShellViewModel() {
     return {
         user,
         role: roleLabel(user?.accessLevel),
-        items,
         tabs: items.filter(item => item.tab),
         more: items.filter(item => !item.tab),
         moreOpen,

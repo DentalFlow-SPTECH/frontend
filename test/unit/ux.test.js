@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { pageList, paginate } from '../../src/component/pagination.js';
 import { composeAddress, composeClinicAddress, splitAddress, splitClinicAddress } from '../../src/component/address.js';
 import { moneyShort } from '../../src/component/format.js';
-import { chartTotals, niceScale } from '../../src/feature/dashboard/model/dashboard_model.js';
+import { comparisonText, niceScale, trendScale } from '../../src/feature/dashboard/model/dashboard_model.js';
 import { createCepApi } from '../../src/data/api/cep_api.js';
 
 test('paginação limita a página pedida e informa o intervalo mostrado', () => {
@@ -36,10 +36,17 @@ test('gráfico: eixo com valores redondos e valores curtos em reais', () => {
     assert.deepEqual(niceScale(720), { max: 800, ticks: [0, 200, 400, 600, 800] });
     assert.deepEqual(niceScale(5430).ticks, [0, 2000, 4000, 6000]);
     assert.deepEqual(niceScale(0), { max: 1, ticks: [0, 1] });
-    assert.deepEqual(chartTotals([{ generalGross: 450, totalOutflows: 50 }, { generalGross: '600', totalOutflows: 60 }]), { gross: 1050, outflows: 110 });
+    assert.deepEqual(trendScale([{ gross: 0, realResult: -600 }], null).ticks, [-600, -400, -200, 0]);
     assert.equal(moneyShort(800), 'R$ 800');
     assert.equal(moneyShort(1200), 'R$ 1,2 mil');
     assert.equal(moneyShort(2500000), 'R$ 2,5 mi');
+});
+
+test('comparativo mantém mês sem dados distinto de zero e lê redução de prejuízo como alta', () => {
+    assert.equal(comparisonText(50, null, 'setembro'), null);
+    assert.equal(comparisonText(50, 0, 'setembro'), null);
+    assert.deepEqual(comparisonText(0, 50, 'setembro'), { direction: 'down', text: '100% abaixo de setembro' });
+    assert.deepEqual(comparisonText(-50, -100, 'setembro'), { direction: 'up', text: '50% acima de setembro' });
 });
 
 test('ViaCEP: só manda o CEP, sem credenciais; CEP inexistente vira null e demora vira erro', async () => {

@@ -1,0 +1,14 @@
+.header, .row { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(5rem, .55fr) minmax(5rem, .5fr) minmax(14rem, 1.05fr); align-items: center; gap: .75rem; }
+.rows { padding: 0; margin: 0; list-style: none; }
+.row { border-bottom: 1px solid var(--border); padding: .75rem; }
+.row:last-child { border-bottom: 0; }
+.row > span { justify-self: start; }
+.identity, .actions { display: flex; align-items: center; gap: .625rem; }
+.identity { min-width: 0; overflow-wrap: anywhere; }
+.identity small { display: block; color: var(--muted-foreground); }
+.actions { flex-wrap: wrap; }
+@media (max-width: 52rem) {
+  .header { display: none; }
+  .row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 0; }
+  .identity, .actions { grid-column: 1 / -1; }
+}

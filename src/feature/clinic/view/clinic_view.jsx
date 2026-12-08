@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Building2, ChevronRight, Clock, Eye, EyeOff, IdCard, MapPin, Pencil, Phone, Plus, Search, Sparkles, Stethoscope, UserCog, UserPlus } from 'lucide-react';
+import { Building2, ChevronRight, Clock, Eye, EyeOff, IdCard, MapPin, Pencil, Phone, Plus, Search, ClipboardList, Stethoscope, UserCog } from 'lucide-react';
 import { AddressFields, Alert, Avatar, Badge, ButtonLink, Card, Combobox, DefinitionList, EmptyState, ErrorState, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
 import { brl, maskCnpj, maskPhone } from '../../../component/format.js';
 import { useCatalogViewModel, useClinicFormViewModel, useClinicHubViewModel, useDentistFormViewModel, useProcedureFormViewModel, useUserFormViewModel } from '../view_model/use_clinic_view_models.js';
@@ -25,8 +25,8 @@ export function ClinicPage() {
             </Card>
             <nav className={styles.links} aria-label="Cadastros da clínica">
                 <HubLink to="/clinica/dentistas" icon={Stethoscope} title="Dentistas" detail={`${dentists.length} ${dentists.length === 1 ? 'cadastrado' : 'cadastrados'}`}/>
-                <HubLink to="/clinica/procedimentos" icon={Sparkles} title="Procedimentos" detail={`${procedures.length} com preço e duração`}/>
-                {vm.canEdit && <HubLink to="/clinica/usuarios/novo" icon={UserCog} title="Criar acesso" detail="Usuário e senha para recepção ou dentista"/>}
+                <HubLink to="/clinica/procedimentos" icon={ClipboardList} title="Procedimentos" detail={`${procedures.length} com preço e duração`}/>
+                {vm.canEdit && <HubLink to="/clinica/usuarios" icon={UserCog} title="Acessos da clínica" detail="Usuários da recepção e dos dentistas"/>}
             </nav>
         </div>
     </>;
@@ -50,10 +50,10 @@ export function DentistListPage() {
 
 export function ProcedureListPage() {
     const vm = useCatalogViewModel('procedures');
-    return <CatalogPage vm={vm} title="Procedimentos" back="/clinica" newTo="/clinica/procedimentos/novo" newLabel="Novo procedimento" searchLabel="Buscar procedimento" emptyIcon={Sparkles}
+    return <CatalogPage vm={vm} title="Procedimentos" back="/clinica" newTo="/clinica/procedimentos/novo" newLabel="Novo procedimento" searchLabel="Buscar procedimento" emptyIcon={ClipboardList}
         columns={['Procedimento', { label: 'Preço', end: true }]} noun="procedimentos"
         renderItem={item => <>
-            <span className={styles.itemIcon}><Sparkles aria-hidden="true"/></span>
+            <span className={styles.itemIcon}><ClipboardList aria-hidden="true"/></span>
             <span className={styles.itemText}><b>{item.name}</b><small>{item.durationMinutes ? `${item.durationMinutes} min` : 'Duração não informada'}</small></span>
             <span className={styles.itemPrice}>{item.price !== null && item.price !== undefined ? brl(item.price) : <Badge>Sem preço</Badge>}</span>
         </>}
@@ -74,7 +74,7 @@ function CatalogPage({ vm, title, back, newTo, newLabel, searchLabel, emptyIcon,
                 <ul className={styles.itemList}>
                     {vm.items.map(item => <li key={item.id}>
                         {vm.canEdit
-                            ? <Link to={editTo(item)} className={styles.item} aria-label={`Editar ${item.name}`}>{renderItem(item)}<Pencil aria-hidden="true" className={styles.itemAction}/></Link>
+                            ? <Link to={editTo(item)} className={styles.item}>{renderItem(item)}<Pencil aria-hidden="true" className={styles.itemAction}/><span className="sr-only">Editar</span></Link>
                             : <div className={styles.item}>{renderItem(item)}</div>}
                     </li>)}
                 </ul>
@@ -133,7 +133,8 @@ export function ProcedureFormPage() {
 
 export function UserFormPage() {
     const vm = useUserFormViewModel();
-    return <FormShell title="Criar acesso" back={{ to: '/clinica', label: 'Clínica' }} vm={vm} submitLabel="Criar acesso">
+    return <FormShell title={vm.editing ? 'Editar acesso' : 'Criar acesso'} back={{ to: '/clinica/usuarios', label: 'Acessos da clínica' }} vm={vm}
+        submitLabel={vm.editing ? 'Salvar alterações' : 'Criar acesso'}>
         {vm.form && <FormGrid>
             <Field label="Nome da pessoa" error={vm.errors.name} className="full">{bind(vm, 'name', { maxLength: 100, autoComplete: 'off' })}</Field>
             <div className={`full ${styles.roles}`} role="radiogroup" aria-label="Perfil de acesso">
@@ -145,12 +146,11 @@ export function UserFormPage() {
             {vm.form.accessLevel === 'DENTISTA' && <Field label="Dentista" error={vm.errors.dentistId} className="full" hint="Cada dentista pode ter um único acesso.">
                 <Combobox options={vm.dentistOptions} value={vm.form.dentistId} onChange={value => vm.change('dentistId', value)} placeholder="Digite o nome do dentista"/>
             </Field>}
-            <Field label="Usuário para entrar" error={vm.errors.login} hint="Sem espaços. A pessoa usa este nome para entrar.">{bind(vm, 'login', { maxLength: 50, autoComplete: 'off', autoCapitalize: 'none', spellCheck: false })}</Field>
-            <Field label="Senha inicial" error={vm.errors.password} hint="Pelo menos 6 caracteres.">
+            <Field label="Usuário para entrar" error={vm.errors.login} hint={vm.editing ? undefined : 'Sem espaços. A pessoa usa este nome para entrar.'}>{bind(vm, 'login', { maxLength: 50, autoComplete: 'off', autoCapitalize: 'none', spellCheck: false, readOnly: vm.editing })}</Field>
+            {!vm.editing && <Field label="Senha inicial" error={vm.errors.password} hint="Use pelo menos 8 caracteres, com letras e números, e uma senha diferente do usuário.">
                 <Input type={vm.showPassword ? 'text' : 'password'} value={vm.form.password} onChange={event => vm.change('password', event.target.value)} autoComplete="new-password"
-                    trailing={<button type="button" onClick={vm.togglePassword} aria-label={vm.showPassword ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={vm.showPassword}>{vm.showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}</button>}/>
-            </Field>
+                    trailing={<button type="button" data-text onClick={vm.togglePassword} aria-pressed={vm.showPassword}>{vm.showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}{vm.showPassword ? 'Ocultar senha' : 'Mostrar senha'}</button>}/>
+            </Field>}
         </FormGrid>}
-        <p className={styles.note}><UserPlus aria-hidden="true"/>Ainda não é possível listar, editar ou desativar acessos: a API só permite criar.</p>
     </FormShell>;
 }

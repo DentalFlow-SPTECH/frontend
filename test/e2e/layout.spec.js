@@ -56,7 +56,7 @@ test.describe('refatoração de usabilidade', () => {
         await signIn(page, 'carla', '/pacientes/novo');
         await page.getByLabel('Nome completo').fill('Paula Teixeira');
         await page.getByLabel('CPF').fill('12312312312');
-        await page.getByLabel('CEP').fill('01001000');
+        await page.getByLabel('CEP', { exact: true }).fill('01001000');
         await expect(page.getByLabel('Rua', { exact: true })).toHaveValue('Praça da Sé');
         await expect(page.getByLabel('Bairro')).toHaveValue('Sé');
         await expect(page.getByText('São Paulo/SP')).toBeVisible();
@@ -84,16 +84,16 @@ test.describe('refatoração de usabilidade', () => {
         await expect(field).toHaveValue('Restauração');
     });
 
-    test('gráfico do painel mostra entradas e saídas de cada dia e o saldo no balão', async ({ page }) => {
+    test('painel cabe a 320 pixels e tabela do gráfico abre pelo teclado', async ({ page }) => {
         await useFakeApi(page);
         await signIn(page, 'ana', '/painel');
-        const chart = page.getByRole('group', { name: 'Entradas e saídas por dia do mês' });
-        await expect(chart.getByText('R$ 600', { exact: true })).toBeVisible();
-        const day = chart.getByRole('img', { name: /^Terça, 27 de outubro: entradas R\$\s600,00, saídas R\$\s60,00, saldo R\$\s540,00$/ });
-        await day.focus();
-        const tip = page.locator('figure').getByText('Saldo do dia');
-        await expect(tip).toBeVisible();
-        await expect(page.locator('figure').getByText(/R\$\s540,00/).first()).toBeVisible();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await page.setViewportSize({ width: 320, height: 256 });
+        const toggle = page.getByRole('button', { name: 'Ver como tabela' });
+        await toggle.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('table', { name: /Últimos 12 meses/ })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        const headers = page.locator('header').filter({ has: page.getByRole('link', { name: 'Dental Flow — Hoje' }) });
+        expect(await headers.evaluateAll(items => items.every(item => getComputedStyle(item).position === 'static'))).toBe(true);
     });
 });

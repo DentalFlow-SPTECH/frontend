@@ -1,0 +1,41 @@
+.trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    position: fixed;
+    z-index: 32;
+    right: 18px;
+    bottom: 18px;
+    min-height: 46px;
+    padding: 7px 12px;
+    border: 1px solid var(--libras-border);
+    border-radius: var(--radius-sm);
+    background: var(--libras-bg);
+    color: var(--libras-fg);
+    box-shadow: var(--shadow);
+    font-weight: 800;
+}
+.trigger svg, .close svg { width: 22px; height: 22px; flex: none; }
+.overlay { position: fixed; z-index: 60; inset: 0; background: rgb(15 24 22 / 56%); }
+.dialog {
+    position: fixed;
+    z-index: 61;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    width: min(44rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    padding: clamp(10px, 2.5vw, 20px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    box-shadow: var(--shadow-lg);
+}
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.heading h2 { font-size: 1.25rem; font-weight: 800; }
+.dialog p { color: var(--muted-foreground); font-size: .95rem; margin-bottom: 12px; }
+.close { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-soft); }
+.dialog iframe { display: block; width: 100%; height: min(54dvh, 28rem); min-height: 240px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--card); }
+@media (max-width: 1099px) { .trigger { bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom)); left: 12px; right: auto; } }
+@media (max-height: 480px) { .trigger { position: static; margin-top: 12px; } }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigationType } from 'react-router-dom';
 import { ArrowLeft, Check, CheckCheck, CircleAlert, Clock, Info, LoaderCircle, OctagonAlert, RotateCw, Stethoscope, TriangleAlert, UserX, X } from 'lucide-react';
 import { appointmentStatus } from '../appointment_status.js';
 import { initials } from '../format.js';
@@ -79,10 +79,12 @@ export function Page({ width = 'full', children }) {
 // Cabeçalho de página: o h1 recebe foco a cada navegação, para a leitura assistiva anunciar a tela.
 export function PageHeader({ title, subtitle, back, actions, children }) {
     const heading = useRef(null);
+    const navigation = useNavigationType();
     useEffect(() => {
-        heading.current?.focus({ preventScroll: true });
+        if (navigation !== 'POP')
+            heading.current?.focus({ preventScroll: true });
         document.title = `${title} — Dental Flow`;
-    }, [title]);
+    }, [title, navigation]);
     return <header className={styles.pageHeader}>
         <div className={styles.pageTitle}>
             {back && <Link to={back.to} className={styles.back}><ArrowLeft aria-hidden="true"/>{back.label}</Link>}

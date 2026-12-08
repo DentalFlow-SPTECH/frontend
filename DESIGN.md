@@ -11,7 +11,7 @@ colors:
   background: "#F6F2EC"
   muted: "#5B676C"
   border: "#EAE3D9"
-  border-control: "#CFC6B9"
+  border-control: "#85817A"
   focus: "#0D6E66"
   accent: "#E8613C"
   accent-text: "#B9472A"
@@ -70,7 +70,7 @@ components:
 
 **Como expressa a marca:** fundo creme e verde de consultório no lugar do branco frio. Cantos arredondados e padrões de aplicativo de conversa.
 
-**O que se repete:** casca com barra superior (computador) e barra de abas (celular); avatar de iniciais; chips de filtro; cartões brancos sobre o creme; situação com ícone e texto.
+**O que se repete:** barra lateral no computador e barra de abas no celular. O menu lateral tem Início fixo, grupos Atendimento e Gestão e modo em ícones. As telas usam avatares de iniciais, chips de filtro e situações com ícone e texto.
 
 **O que varia por superfície:** a tela Entrar tem a marca em destaque; as telas de trabalho usam o título e a ação principal no topo à direita (computador) ou o botão flutuante (celular).
 
@@ -81,7 +81,8 @@ components:
 - `accent` `#E8613C` só em destaque pontual; em texto, `accent-text`.
 - Situações da consulta têm cores próprias em `src/style/tokens.css` e sempre forma, ícone e texto juntos.
 - Dinheiro em gráficos: `chart-in` verde para o que entrou, `chart-out` coral para o que saiu.
-- Pendência conhecida (SDD): `border-control` sobre o cartão fica abaixo de 3:1, e o texto de exemplo `#8A9397` fica abaixo de 4,5:1.
+- A conta pode selecionar Claro, Escuro ou Alto contraste. Escuro usa superfícies neutras e verdes claros. Alto contraste usa superfícies pretas, texto branco e amarelo para ações. Os três temas usam os mesmos nomes semânticos de cores.
+- `border-control` usa `#85817A`. Texto de exemplo usa `muted` sobre campos, com rótulo visível e foco em `focus`.
 
 ## Typography
 
@@ -89,7 +90,7 @@ Figtree, de 400 a 800. Títulos de tela com 1.875rem e peso 800; corpo com 1rem;
 
 ## Layout
 
-Área útil de até 1480px, com 32px de margem lateral no computador e 16px no celular (`--page-x`). Formulários centralizados na largura de formulário. Hoje e Agenda usam lista e detalhe em coluna lateral no computador e folha inferior no celular. A Agenda é uma grade semanal a partir de 900px; abaixo disso, mostra o dia. O Painel usa duas colunas no computador (conteúdo e coluna de 440px) e uma no celular.
+Área útil de até 1480px, com 32px de margem lateral no computador e 16px no celular (`--page-x`). Formulários centralizados. A Agenda semanal usa grade quando o espaço comporta os cartões e lista quando a área útil fica abaixo de 48 rem. O Painel usa duas colunas no computador e uma no celular. Em janelas de até 480px de altura, as barras principais acompanham a rolagem.
 
 ## Elevation & Depth
 
@@ -101,7 +102,7 @@ Raios de 10, 14, 20 e 24px e pílula de 999px para chips, situações e botões 
 
 ## Components
 
-Componentes em `src/component/ui/`: Button (sm 38px, md 46px, lg 54px), IconButton (44px), Chips, Card, Stat, Alert, Avatar, Combobox, Field, Pagination, Toast, Dialog e Sheet. Pendência conhecida: Button `sm` e Chips abaixo de 44px.
+Componentes em `src/component/ui/`. Botões, chips e controles de período têm no mínimo 44 px de altura. Contraste de foco usa contorno com afastamento. Tipografia em rem.
 
 ## Do's and Don'ts
 
