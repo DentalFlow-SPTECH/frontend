@@ -22,6 +22,8 @@
 
 .badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--radius-full); font-weight: 600; font-size: 0.84375rem; white-space: nowrap; background: var(--muted); color: var(--muted-foreground); }
 .badge svg { width: 15px; height: 15px; }
+.badgeWrap { min-height: 28px; height: auto; max-width: 100%; padding-block: .25rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.badgeWrap svg { flex: none; }
 .badge_success { background: var(--success-soft); color: var(--success); }
 .badge_warning { background: var(--warning-soft); color: var(--warning); }
 .badge_danger { background: var(--destructive-soft); color: var(--destructive); }

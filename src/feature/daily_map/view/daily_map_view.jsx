@@ -4,6 +4,7 @@ import { Alert, Badge, Button, ButtonLink, Card, Checkbox, Combobox, ConfirmDial
 import { brl, dateLong, dayOfMonth, weekdayShort } from '../../../component/format.js';
 import { counters, discounts, paymentCodes, paymentLabels, visitTypes } from '../model/daily_map_model.js';
 import { useDailyMapDetailViewModel, useDailyMapFormViewModel, useDailyMapListViewModel } from '../view_model/use_daily_map_view_models.js';
+import { claimsLink } from '../../insurance_claim/model/insurance_claim_model.js';
 import styles from './daily_map.module.css';
 
 const statusBadge = status => (status === 'FECHADO' ? <Badge tone="success" icon={Lock}>Fechado</Badge> : <Badge tone="warning">Aberto</Badge>);
@@ -59,9 +60,10 @@ export function DailyMapDetailPage() {
     const { map } = vm;
     return <>
         <PageHeader title={vm.title} back={back} subtitle={map.status === 'FECHADO' ? `Conferido${map.closedAt ? ` em ${new Date(map.closedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}` : 'Ainda aberto para ajustes'}
-            actions={vm.open && (vm.canEdit || vm.canClose) && <>
-                {vm.canEdit && <ButtonLink to={`/mapa/${map.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}
-                {vm.canClose && <Button icon={Lock} onClick={() => vm.setConfirming(true)} disabled={!vm.ready}>Fechar mapa</Button>}
+            actions={((vm.open && (vm.canEdit || vm.canClose)) || vm.canPrepareClaim) && <>
+                {vm.open && vm.canEdit && <ButtonLink to={`/mapa/${map.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}
+                {vm.open && vm.canClose && <Button icon={Lock} onClick={() => vm.setConfirming(true)} disabled={!vm.ready}>Fechar mapa</Button>}
+                {vm.canPrepareClaim && <ButtonLink to={claimsLink(map.date.slice(0, 7), '', '/novo', { mapId: map.id })} variant="secondary" icon={Receipt}>Registrar cobrança de convênio</ButtonLink>}
             </>}/>
         {vm.open && !vm.ready && (vm.canEdit || vm.canClose) && <div className={styles.notice}><Alert tone="info" title="O mapa precisa ser conferido antes do fechamento">{vm.canEdit && 'Use “Editar” e marque cada linha como conferida.'}</Alert></div>}
         <div className={styles.stats}>

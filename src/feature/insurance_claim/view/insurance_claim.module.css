@@ -1,0 +1,38 @@
+.toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.toolbar > :first-child { width: min(100%, 17rem); }
+.listCard { padding: 6px; }
+.listGrid { --claim-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, .85fr) minmax(9rem, .9fr) 20px; grid-template-columns: var(--claim-columns); }
+.list { list-style: none; }
+.listRow { display: grid; gap: 14px; align-items: center; padding: 12px; min-height: 60px; border-radius: var(--radius); color: var(--foreground); text-decoration: none; }
+.listRow:hover { background: var(--card-soft); }
+.listRow > span { min-width: 0; overflow-wrap: anywhere; }
+.listRow :is(strong, small) { display: block; }
+.listRow small, .muted, .history small { color: var(--muted-foreground); }
+.listMoney { text-align: end; font-variant-numeric: tabular-nums; }
+.arrow { width: 18px; height: 18px; color: var(--muted-foreground); }
+.mobileLabel { display: none; }
+.detail { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail section > [role] { margin-top: 12px; }
+.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.details dt { color: var(--muted-foreground); font-size: .875rem; }
+.details dd { margin: 0; font-weight: 750; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.history { list-style: none; }
+.history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.history li:first-child { padding-top: 0; }
+.history li:last-child { border-bottom: 0; }
+.history small { display: block; font-size: .875rem; }
+.history p { margin: 4px 0 0; }
+.history li > span { font-variant-numeric: tabular-nums; font-weight: 700; }
+.eventForm { display: grid; gap: 16px; }
+@media (max-width: 52rem) {
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .listRow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; border-bottom: 1px solid var(--border); }
+  .listRow > :nth-child(1), .listRow > :nth-child(2) { grid-column: 1 / -1; }
+  .listMoney { text-align: left; }
+  .arrow { display: none; }
+  .mobileLabel { display: block; font-size: .8125rem; color: var(--muted-foreground); }
+}
+@media (max-width: 24rem) {
+  .details, .history li { grid-template-columns: minmax(0, 1fr); }
+}

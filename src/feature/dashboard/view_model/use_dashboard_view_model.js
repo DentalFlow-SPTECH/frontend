@@ -10,6 +10,7 @@ const pendingPermissions = { maps: permissions.mapRead, vouchers: permissions.ma
 
 export function useDashboardViewModel() {
     const repository = useRepository('dashboard');
+    const claimsRepository = useRepository('insuranceClaim');
     const { user } = useAuth();
     const [params, setParams] = useSearchParams();
     const period = monthParam(params.get('mes'));
@@ -18,6 +19,9 @@ export function useDashboardViewModel() {
     const selectedMonth = monthKey(period);
     const query = useQuery('overview:' + selectedMonth + ':' + dentistId, () => repository.overview({ ...period, dentistId }));
     const lookup = useQuery('overview-dentists', () => repository.dentists());
+    const canSeeClaims = can(user, permissions.claimRead);
+    const claims = useQuery('overview-claims:' + [selectedMonth, dentistId, canSeeClaims].join(':'),
+        () => canSeeClaims ? claimsRepository.summary({ ...period, dentistId: dentistId || undefined }) : null);
     const overview = query.data;
     const currentPeriod = monthParam(null, overview?.today ? parseDate(overview.today) : new Date());
 
@@ -35,7 +39,7 @@ export function useDashboardViewModel() {
         subtitle: overview ? subtitleFor(overview) : '',
         periodLabel: monthName(period.month) + ' de ' + period.year,
         loading: query.loading, error: query.error, reload: query.reload,
-        overview,
+        overview, claims, canSeeClaims, selectedMonth,
         pending: overview ? pendingItems(overview.pending, dentistId).filter(item => can(user, pendingPermissions[item.type])) : [],
         canSeeMaps: can(user, permissions.mapRead),
         lastMonth: overview?.lastMonthWithData && monthKey(overview.lastMonthWithData) !== selectedMonth ? overview.lastMonthWithData : null,

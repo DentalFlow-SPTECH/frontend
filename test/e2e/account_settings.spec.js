@@ -73,17 +73,18 @@ test('as preferências mudam a leitura, sobrevivem ao recarregamento e podem ser
 
 test('uma falha ao salvar desfaz a mudança e permite tentar de novo', async ({ page }) => {
     const db = await useFakeApi(page);
+    let failNextSave = true;
     await page.route('**/auth/preferences', async route => {
-        if (route.request().method() === 'PUT') {
+        if (failNextSave && route.request().method() === 'PUT') {
+            failNextSave = false;
             await route.fulfill({ status: 500, json: { message: 'Falha da API' } });
-            await page.unroute('**/auth/preferences');
         }
         else {
             await route.fallback();
         }
     });
     await signIn(page, 'ana', '/minha-conta/configuracoes');
-    await page.getByRole('radio', { name: 'Escuro', exact: true }).check();
+    await page.getByRole('radio', { name: 'Escuro', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('Não foi possível salvar as preferências');
     await expect(page.getByRole('radio', { name: 'Claro', exact: true })).toBeChecked();
     await page.getByRole('radio', { name: 'Escuro', exact: true }).check();

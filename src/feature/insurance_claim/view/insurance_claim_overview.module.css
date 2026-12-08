@@ -1,0 +1,38 @@
+.card { border-block-start: 3px solid var(--primary); }
+.metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--border); }
+.metrics > div { padding: .6875rem .9375rem; background: var(--card-soft); min-width: 0; overflow-wrap: anywhere; }
+.metrics > :first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.metrics > :last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.metrics dt { font-size: .875rem; font-weight: 750; }
+.documents dt { color: var(--warning); }
+.denied dt { color: var(--destructive); }
+.metrics dd { margin: 0; }
+.amount { font-size: clamp(1.125rem, 2vw, 1.625rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.count, .table small, .table thead { color: var(--muted-foreground); }
+.count { font-size: .875rem; }
+.card h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
+.table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.table :is(th, td) { border-bottom: 1px solid var(--border); padding: .5rem; text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+.table :is(th, td):first-child { padding-inline-start: 0; }
+.table :is(th, td):last-child { padding-inline-end: 0; }
+.table tbody tr:last-child > * { border-bottom: 0; padding-bottom: 0; }
+.table th[scope="row"] a { color: var(--primary); text-decoration: underline; text-underline-offset: .14em; }
+.table .money { text-align: end; white-space: nowrap; }
+.table small { display: block; font-size: .8125rem; }
+.mobileLabel { display: none; }
+@media (max-width: 51rem) {
+  .metrics { grid-template-columns: minmax(0, 1fr); }
+  .metrics > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; column-gap: .75rem; }
+  .metrics > :first-child { border-radius: var(--radius) var(--radius) 0 0; }
+  .metrics > :last-child { border-radius: 0 0 var(--radius) var(--radius); }
+  .amount { text-align: end; }
+  .count { grid-column: 1 / -1; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5rem; border-top: 1px solid var(--border); padding: .625rem 0; }
+  .table :is(th, td) { border: 0; padding: .18rem 0; }
+  .table [scope="row"], .operator, .next { grid-column: 1 / -1; }
+  .table [scope="row"] a { display: inline-flex; align-items: center; min-height: 44px; }
+  .table .money { text-align: start; white-space: normal; }
+  .mobileLabel { display: block; font-size: .8rem; color: var(--muted-foreground); }
+}

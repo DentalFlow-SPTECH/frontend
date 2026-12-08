@@ -7,6 +7,7 @@ export const permissions = {
     dentistCreate: 'DENTIST_CREATE', dentistEdit: 'DENTIST_EDIT', procedureCreate: 'PROCEDURE_CREATE', procedureEdit: 'PROCEDURE_EDIT',
     inventoryRead: 'INVENTORY_READ', inventoryCreate: 'INVENTORY_CREATE', inventoryEdit: 'INVENTORY_EDIT', inventoryMovement: 'INVENTORY_MOVEMENT',
     mapRead: 'MAP_READ', mapCreate: 'MAP_CREATE', mapEdit: 'MAP_EDIT', mapClose: 'MAP_CLOSE',
+    claimRead: 'CLAIM_READ', claimCreate: 'CLAIM_CREATE', claimUpdate: 'CLAIM_UPDATE',
     manageUsers: 'MANAGE_USERS',
 };
 
@@ -17,12 +18,14 @@ const reception = new Set([
 ]);
 
 export function can(user, permission) {
-    if (!user)
+    if (!user || !permission)
         return false;
     if (permission === permissions.manageUsers)
         return user.accessLevel === 'DENTISTA';
     if (Array.isArray(user.permissions))
         return user.permissions.includes(permission);
+    if (permission.startsWith('CLAIM_'))
+        return false;
     // Sessões iniciadas pela API anterior usam os mesmos padrões dos perfis existentes.
     if (user.accessLevel === 'DENTISTA')
         return !permission.startsWith('MAP_') || user.dentistId != null;

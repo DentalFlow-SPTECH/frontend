@@ -12,7 +12,8 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 | Pacientes | Todos | Busca e filtros por coluna, cadastro e ficha com histórico de consultas, inativação e reativação. Pagamentos dos mapas do dia exigem permissão específica. |
 | Clínica | Dentista | Dados da clínica e listas filtráveis de dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa, reativa e ajusta permissões individuais. |
 | Conta | Todos | Configurações no menu do perfil. Ajusta texto de 100% a 200%, seleciona Claro, Escuro ou Alto contraste, ativa o atalho do VLibras e abre a troca da própria senha. |
-| Painel | Dentista | Previsão de fechamento, quatro indicadores, tendência mensal com tabela, pendências, faturamento por dentista e procedimento, pagamentos e pacientes para retorno. |
+| Painel | Dentista | Previsão de fechamento, quatro indicadores, tendência mensal, pagamentos e pacientes para retorno. Quem também pode consultar Convênios vê comprovantes pendentes, glosas em aberto, perda confirmada e os itens prioritários do mês. |
+| Convênios | Dentista | Fila mensal de cobranças de atendimentos em mapas fechados. Filtros por operadora e situação, registro de comprovantes, envio, retorno, recurso e recuperação com histórico por cobrança. |
 | Mapa do dia | Dentista vinculado | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção. Fechamento após conferência. Lista mensal com filtros de data, pacientes, saldo e situação. |
 | Estoque | Dentista | Materiais com entrada, saída e ajuste de saldo e equipamentos com custo por uso. Listas e histórico de movimentações com filtros por coluna. |
 

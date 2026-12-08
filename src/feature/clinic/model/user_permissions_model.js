@@ -14,6 +14,9 @@ export const permissionGroups = [
     ] },
     { name: 'Gestão', resources: [
         { name: 'Painel financeiro', actions: [[permissions.dashboardRead, 'Ver']] },
+        { name: 'Cobranças de convênio', actions: [
+            [permissions.claimRead, 'Ver'], [permissions.claimCreate, 'Criar'], [permissions.claimUpdate, 'Editar e registrar retornos'],
+        ] },
         { name: 'Clínica e catálogos', actions: [
             [permissions.clinicRead, 'Ver'], [permissions.clinicEdit, 'Editar os dados da clínica'],
             [permissions.dentistCreate, 'Cadastrar dentistas'], [permissions.dentistEdit, 'Editar dentistas'],

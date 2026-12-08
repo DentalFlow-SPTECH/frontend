@@ -30,8 +30,10 @@ export function StatusPill({ status, compact = false }) {
     return <span className={styles.status} data-status={meta.key}><Icon aria-hidden="true"/>{meta.label}</span>;
 }
 
-export function Badge({ tone = 'neutral', children, icon: Icon }) {
-    return <span className={`${styles.badge} ${styles[`badge_${tone}`]}`}>{Icon && <Icon aria-hidden="true"/>}{children}</span>;
+export function Badge({ tone = 'neutral', children, icon: Icon, wrap = false }) {
+    return <span className={`${styles.badge} ${styles[`badge_${tone}`]}${wrap ? ' ' + styles.badgeWrap : ''}`}>
+        {Icon && <Icon aria-hidden="true"/>}{children}
+    </span>;
 }
 
 const alertIcons = { info: Info, success: CheckCheck, warning: TriangleAlert, danger: OctagonAlert };

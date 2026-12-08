@@ -36,6 +36,12 @@ export function createApi(http) {
         },
         appointment: { ...resource(http, '/appointment'), setStatus: (id, status) => http.patch(`/appointment/${id}/status`, null, { params: { status } }) },
         dashboard: { overview: params => http.get('/dashboard/overview', { params }), recall: params => http.get('/dashboard/recall', { params }) },
+        insuranceClaim: {
+            ...resource(http, '/insurance-claims'),
+            eligible: params => http.get('/insurance-claims/eligible', { params }),
+            summary: params => http.get('/insurance-claims/summary', { params }),
+            event: (id, body) => http.post(`/insurance-claims/${id}/events`, body),
+        },
         product: {
             ...resource(http, '/inventory/products'),
             movements: id => http.get(`/inventory/products/${id}/movements`),

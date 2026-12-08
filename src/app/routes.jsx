@@ -8,6 +8,7 @@ const clinic = () => import('../feature/clinic/view/clinic_view.jsx');
 const patients = () => import('../feature/patient/view/patient_view.jsx');
 const inventory = () => import('../feature/inventory/view/inventory_view.jsx');
 const dailyMap = () => import('../feature/daily_map/view/daily_map_view.jsx');
+const insurance = () => import('../feature/insurance_claim/view/insurance_claim_view.jsx');
 const appointment = () => import('../feature/agenda/view/appointment_form_view.jsx');
 
 function screen(path, load, name, permission) {
@@ -49,6 +50,10 @@ export const router = createHashRouter([
                 screen('minha-conta/configuracoes', () => import('../feature/account/view/account_settings.jsx'), 'AccountSettingsPage'),
                 screen('minha-conta/senha', () => import('../feature/auth/view/password_view.jsx'), 'PasswordPage'),
                 screen('painel', () => import('../feature/dashboard/view/dashboard_view.jsx'), 'DashboardPage', permissions.dashboardRead),
+                screen('convenios', insurance, 'InsuranceClaimsPage', permissions.claimRead),
+                screen('convenios/novo', insurance, 'InsuranceClaimFormPage', permissions.claimCreate),
+                screen('convenios/:id', insurance, 'InsuranceClaimPage', permissions.claimRead),
+                screen('convenios/:id/editar', insurance, 'InsuranceClaimFormPage', permissions.claimUpdate),
                 screen('mapa', dailyMap, 'DailyMapListPage', permissions.mapRead),
                 screen('mapa/novo', dailyMap, 'DailyMapFormPage', permissions.mapCreate),
                 screen('mapa/:id', dailyMap, 'DailyMapDetailPage', permissions.mapRead),

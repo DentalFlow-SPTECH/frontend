@@ -14,8 +14,8 @@ Sistema de clínica odontológica: agenda, pacientes, mapa do dia, estoque e pai
 - **Tarefa mais frequente:** agendar e atualizar a situação das consultas. Dezenas de vezes por dia.
 - **Jornada principal:** recepção, no computador, abre Hoje, encontra um horário livre na Agenda, agenda o paciente e confirma por WhatsApp. Resultado: a consulta aparece na grade com a situação "Agendado". Fonte: SDD (RF-01 a RF-09, RF-53).
 - **Meta de cliques para ela:** até 5 da tela Hoje até a consulta salva, sem contar a digitação.
-- **Outras tarefas, em ordem:** dar baixa na consulta (concluído, faltou, cancelado); cadastrar paciente com CEP; lançar e fechar o mapa do dia; registrar entrada e saída de material; ver o painel do mês.
-- **A decisão que a tela principal precisa ajudar a tomar:** Hoje: quem vem agora e o que falta confirmar. Painel: como o mês vai fechar e o que precisa de atenção.
+- **Outras tarefas, em ordem:** dar baixa na consulta (concluído, faltou, cancelado); cadastrar paciente com CEP; lançar e fechar o mapa do dia; registrar entrada e saída de material; ver o painel do mês e acompanhar cobranças de convênio.
+- **A decisão que a tela principal precisa ajudar a tomar:** Hoje mostra quem vem agora e o que falta confirmar. O Painel mostra como o mês vai fechar e quais comprovantes, glosas e recursos de convênio exigem atenção.
 
 ## Mundo do produto
 Consulta, paciente, dentista, procedimento, ficha, mapa do dia (folha de caixa por dentista e dia, com atendimentos, despesas e vales), conferência e fechamento do mapa, convênio, prótese (moldagem, mordida, prova, entrega), estoque de material, retorno do paciente, confirmação por WhatsApp.

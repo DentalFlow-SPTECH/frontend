@@ -5,6 +5,7 @@ import { comparisonText } from '../model/dashboard_model.js';
 import { useDashboardViewModel } from '../view_model/use_dashboard_view_model.js';
 import { OverviewTrend } from './charts.jsx';
 import { DentistTable, PaymentBreakdown, ProcedureTable, RecallList } from './overview_details.jsx';
+import { InsuranceClaimOverview } from '../../insurance_claim/view/insurance_claim_overview.jsx';
 import styles from './dashboard.module.css';
 
 const pendingIcons = { maps: ClipboardList, appointments: CalendarClock, stock: Package, vouchers: Receipt };
@@ -110,8 +111,10 @@ export function DashboardPage() {
         {vm.error && <ErrorState error={vm.error} onRetry={vm.reload}/>}
         {vm.loading && !vm.overview && <Skeleton rows={3} height={110}/>}
         {vm.overview && <div className={styles.content} aria-busy={vm.loading}>
-            <MonthlyForecast overview={vm.overview} lastMonth={vm.lastMonth} jumpToMonth={vm.jumpToMonth} canSeeMaps={vm.canSeeMaps}/>
+            {(!vm.canSeeClaims || vm.overview.status !== 'CLOSED' || !vm.overview.current.workedDays) &&
+                <MonthlyForecast overview={vm.overview} lastMonth={vm.lastMonth} jumpToMonth={vm.jumpToMonth} canSeeMaps={vm.canSeeMaps}/>}
             <Indicators overview={vm.overview}/>
+            {vm.canSeeClaims && <InsuranceClaimOverview query={vm.claims} month={vm.selectedMonth} dentistId={vm.dentistId}/>}
             <div className={styles.primaryGrid}>
                 <OverviewTrend overview={vm.overview}/>
                 <PendingActions items={vm.pending}/>

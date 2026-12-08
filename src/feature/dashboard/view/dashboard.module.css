@@ -64,17 +64,19 @@
 .indicatorValue { font-size: clamp(1.25rem, 2.1vw, 1.875rem); font-weight: 800; letter-spacing: -.025em; line-height: 1.14; overflow-wrap: anywhere; }
 .delta {
   display: inline-block;
+  max-width: 100%;
   padding: .1875rem .5rem;
   border-radius: var(--radius-sm);
   background: var(--muted);
   color: var(--muted-foreground);
   font-size: .875rem;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 .delta[data-direction="down"] { background: var(--destructive-soft); color: var(--destructive); }
 .delta[data-direction="up"] { background: var(--success-soft); color: var(--success); }
 .indicator[data-tone="warning"] .delta { background: var(--warning-soft); color: var(--warning); }
-.note, .rowText small { margin: .5rem 0 0; color: var(--muted-foreground); font-size: .875rem; }
+.note, .rowText small { margin: .5rem 0 0; color: var(--muted-foreground); font-size: .875rem; overflow-wrap: anywhere; }
 
 .primaryGrid, .evenGrid { display: grid; gap: 1.25rem; align-items: start; }
 .primaryGrid { grid-template-columns: minmax(0, 7fr) minmax(21rem, 4fr); }
@@ -164,6 +166,11 @@
   .actionRow > :last-child { grid-column: 2; justify-self: start; }
   .table .person > :first-child { display: none; }
   .chart { padding-inline-start: 4.125rem; }
+  .payments li { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; overflow-wrap: anywhere; }
+  .payments li i { grid-area: 1 / 1; }
+  .payments li span { grid-area: 1 / 1 / 2 / -1; padding-inline-start: 1.125rem; }
+  .payments li strong { grid-area: 2 / 1; }
+  .payments li small { grid-area: 2 / 2; }
 }
 @media (forced-colors: active) {
   .paceTrack, .paymentBar { border: 1px solid CanvasText; }

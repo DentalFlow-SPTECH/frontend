@@ -59,6 +59,8 @@ export function useDailyMapDetailViewModel() {
         map, loading: query.firstLoad, error: query.error, reload: query.reload,
         title: map ? dateLong(map.date) : 'Mapa do dia',
         open: map?.status === 'ABERTO', ready: map ? readyToClose(map) : false,
+        canPrepareClaim: can(user, permissions.claimCreate) && map?.status === 'FECHADO'
+            && map.visits.some(visit => visit.paymentCode === 'CONVENIO'),
         confirming, setConfirming, busy, canClose, canEdit: can(user, permissions.mapEdit),
         async close() {
             if (!canClose || busy)

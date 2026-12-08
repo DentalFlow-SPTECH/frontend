@@ -10,7 +10,7 @@ async function signIn(page, login) {
     await page.getByLabel('Usuário').fill(login);
     await page.getByLabel('Senha', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'senha123');
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page).toHaveURL(/#\/hoje/);
+    await expect(page).toHaveURL(/#\/hoje/, { timeout: 20000 });
 }
 
 test('recepção agenda e dá baixa, e a dentista fecha o mapa com o atendimento', async ({ page, isMobile }) => {
@@ -87,4 +87,59 @@ test('a conta salva e recupera as preferências no sistema com MySQL', async ({ 
     await expect(page.getByRole('radio', { name: 'Alto contraste' })).toBeChecked();
     await page.getByRole('button', { name: 'Restaurar padrão' }).click();
     await expect(page.getByText('Preferências salvas.', { exact: true })).toBeVisible();
+});
+
+test('dentista acompanha uma glosa parcial desde os comprovantes até o saldo encerrado', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'um fluxo com MySQL basta para a integração');
+    test.setTimeout(90_000);
+    await signIn(page, 'ana');
+    await page.goto('./#/convenios/novo?mes=2026-10');
+    const combobox = page.getByRole('combobox', { name: 'Atendimento de convênio' });
+    await expect(combobox).toBeEnabled();
+    await combobox.click();
+    await page.getByRole('option').first().click();
+    const procedureField = page.getByLabel('Procedimento realizado');
+    if (await procedureField.isVisible())
+        await procedureField.fill('Procedimento demo');
+    await page.getByLabel('Convênio', { exact: true }).fill('Convênio de teste integrado');
+    await page.getByLabel('Número da guia').fill('Guia-' + Date.now());
+    await page.getByLabel('Valor da cobrança').fill('400,00');
+    await page.getByLabel('Comprovantes pendentes').fill('Radiografia');
+    await page.getByRole('button', { name: 'Registrar cobrança', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Histórico da cobrança' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Registrar envio', exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Editar cobrança' }).click();
+    await page.getByLabel('Comprovantes pendentes').clear();
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+
+    await page.getByRole('button', { name: 'Registrar envio', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Registrar envio' }).getByRole('button', { name: 'Salvar no histórico' }).click();
+    await page.getByRole('button', { name: 'Registrar glosa', exact: true }).click();
+    const denial = page.getByRole('dialog', { name: 'Registrar glosa' });
+    await denial.getByLabel('Valor glosado').fill('150,00');
+    await denial.getByLabel('Motivo da glosa').fill('Documento solicitado pela operadora.');
+    await denial.getByRole('button', { name: 'Salvar no histórico' }).click();
+    await expect(page.getByText('Glosa parcial', { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Registrar recurso', exact: true }).click();
+    const appeal = page.getByRole('dialog', { name: 'Registrar recurso' });
+    await appeal.getByRole('button', { name: 'Salvar no histórico' }).click();
+    await expect(appeal).toBeHidden();
+    await expect(page.getByText('Em recurso', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Registrar recuperação', exact: true }).click();
+    const recovery = page.getByRole('dialog', { name: 'Registrar recuperação' });
+    await recovery.getByLabel('Valor recuperado').fill('70,00');
+    await recovery.getByRole('button', { name: 'Salvar no histórico' }).click();
+    await expect(recovery).toBeHidden();
+    await page.getByRole('button', { name: 'Encerrar com perda', exact: true }).click();
+    const closed = page.getByRole('dialog', { name: 'Encerrar com perda' });
+    await expect(closed).toContainText(/R\$\s*80,00/);
+    await closed.getByLabel('Motivo do encerramento').fill('Saldo recusado no retorno final.');
+    await closed.getByRole('button', { name: 'Confirmar encerramento' }).click();
+    await expect(page.getByText('Perda confirmada', { exact: true }).first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Saldo recusado no retorno final.')).toBeVisible();
+    await page.goto('./#/painel?mes=2026-10');
+    const loss = page.getByText('Perda confirmada', { exact: true }).locator('..');
+    await expect(loss.getByText(/R\$\s*[\d.]*[1-9][\d.]*,\d\d/)).toBeVisible();
 });

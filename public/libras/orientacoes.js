@@ -3,6 +3,7 @@ const orientations = {
     agenda: ['Agenda. Veja as consultas por dia, semana ou mês.', 'Escolha Agendar consulta para abrir o formulário.'],
     pacientes: ['Pacientes. Use a busca para encontrar um cadastro.', 'Escolha Novo paciente para abrir o formulário de cadastro.'],
     painel: ['Painel. Acompanhe os resultados e as pendências da clínica.', 'Use os botões de mês e os filtros de dentista para consultar o período.'],
+    convenios: ['Convênios. Consulte as cobranças e os comprovantes pendentes.', 'Abra um procedimento para ver a situação e seu histórico.'],
     mapa: ['Mapa do dia. Consulte os mapas de atendimento.', 'Abra um mapa para conferir o resumo antes do fechamento.'],
     estoque: ['Estoque. Consulte os materiais e equipamentos da clínica.', 'Abra um material para ver as movimentações.'],
     clinica: ['Clínica. Consulte os dados gerais, dentistas e procedimentos.', 'Pessoas com o perfil Dentista também podem gerenciar os acessos.'],

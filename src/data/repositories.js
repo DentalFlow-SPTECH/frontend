@@ -7,6 +7,7 @@ import { createClinicRepository } from '../feature/clinic/repository/clinic_repo
 import { createDashboardRepository } from '../feature/dashboard/repository/dashboard_repository.js';
 import { createInventoryRepository } from '../feature/inventory/repository/inventory_repository.js';
 import { createDailyMapRepository } from '../feature/daily_map/repository/daily_map_repository.js';
+import { createInsuranceClaimRepository } from '../feature/insurance_claim/repository/insurance_claim_repository.js';
 
 // Cada módulo recebe a API, a sessão (clínica e usuário autenticados), o cache de cadastros e a busca de CEP.
 export function createRepositories(api, session, cep = createCepApi()) {
@@ -20,5 +21,6 @@ export function createRepositories(api, session, cep = createCepApi()) {
         dashboard: createDashboardRepository(context),
         inventory: createInventoryRepository(context),
         dailyMap: createDailyMapRepository(context),
+        insuranceClaim: createInsuranceClaimRepository(context),
     };
 }
