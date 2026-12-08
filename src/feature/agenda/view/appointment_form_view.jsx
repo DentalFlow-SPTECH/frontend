@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarClock, ClipboardList, Search, Stethoscope, StickyNote, UserPlus, UserRound, X } from 'lucide-react';
-import { Alert, Avatar, Button, ButtonLink, Card, Chips, Combobox, ErrorState, Field, FormGrid, Input, Page, PageHeader, Skeleton, Textarea } from '../../../component/ui/index.js';
+import { Alert, Avatar, Button, ButtonLink, Card, Chips, Combobox, ErrorState, Field, FormGrid, Input, Page, PageHeader, Skeleton, Textarea, UnsavedChangesDialog } from '../../../component/ui/index.js';
 import { ageOf, maskPhone } from '../../../component/format.js';
 import { useAppointmentFormViewModel } from '../view_model/use_appointment_form_view_model.js';
 import styles from './appointment_form.module.css';
@@ -20,6 +20,7 @@ export function AppointmentFormPage() {
     const conflict = vm.conflict && <Alert tone="danger" title="Horário ocupado">O dentista já tem uma consulta nesse intervalo. Escolha um horário livre.</Alert>;
     return <Page width="wide">
         <PageHeader title={title} back={{ to: vm.cancelLink, label: vm.editing ? 'Consulta' : 'Agenda' }}/>
+        <UnsavedChangesDialog confirmation={vm.confirmation}/>
         <form className={styles.layout} noValidate onSubmit={event => { event.preventDefault(); vm.submit(); }}>
             <div className={styles.main}>
                 {vm.failure && <Alert tone="danger" title="Não foi possível salvar">{vm.failure}</Alert>}
@@ -40,7 +41,7 @@ export function AppointmentFormPage() {
                                 </button></li>)}
                                 {!vm.patientResults.length && <li className={styles.noResult}>Nenhum paciente com esse nome.</li>}
                             </ul>}
-                            <ButtonLink to="/pacientes/novo?agendar=1" variant="ghost" size="sm" icon={UserPlus} className={styles.newPatient}>Cadastrar novo paciente</ButtonLink>
+                            {vm.canCreatePatient && <ButtonLink to="/pacientes/novo?agendar=1" variant="ghost" size="sm" icon={UserPlus} className={styles.newPatient}>Cadastrar novo paciente</ButtonLink>}
                         </>}
                 </Card>
                 <Card title={<span className={styles.sectionTitle}><ClipboardList aria-hidden="true"/>Dentista e procedimento</span>}>

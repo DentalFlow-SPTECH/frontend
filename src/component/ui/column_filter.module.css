@@ -1,0 +1,53 @@
+.trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 44px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    color: var(--muted-foreground);
+    text-align: start;
+    font: inherit;
+    text-transform: inherit;
+}
+.trigger span { min-width: 0; overflow-wrap: anywhere; }
+.trigger svg { width: 16px; height: 16px; flex: none; }
+.trigger:is([data-active], [aria-expanded="true"]) { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+@media (hover: hover) and (pointer: fine) { .trigger:hover { background: var(--primary-soft); } }
+
+.popup {
+    position: fixed;
+    inset: var(--filter-top) auto var(--filter-bottom) var(--filter-left);
+    margin: 0;
+    width: min(340px, calc(100dvw - 24px));
+    max-height: var(--filter-space, 75dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: var(--shadow-lg);
+    text-align: start;
+    font: 1rem/1.4 var(--font);
+    text-transform: none;
+    letter-spacing: normal;
+}
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.heading h2 { font-size: 1.0625rem; font-weight: 800; overflow-wrap: anywhere; }
+.order, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.order { margin-bottom: 10px; }
+.order > button { flex: 1 1 auto; }
+.values { min-width: 0; border: 0; padding: 0; margin: 12px 0 0; }
+.values legend { padding: 0; font-weight: 750; }
+.values label { display: flex; min-height: 44px; overflow-wrap: anywhere; }
+.options { max-height: min(190px, 27dvh); overflow: auto; padding: 0 3px; }
+.empty { color: var(--muted-foreground); font-size: .875rem; padding-block: 8px; }
+.actions { justify-content: space-between; padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--border); }
+@media (max-width: 767px) {
+    .popup { inset: auto 12px calc(12px + var(--tabbar) + env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - var(--tabbar) - 32px); }
+}

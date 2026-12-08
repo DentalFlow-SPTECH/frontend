@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from './button.jsx';
 import { Alert, ErrorState, Page, PageHeader, Skeleton } from './display.jsx';
+import { UnsavedChangesDialog } from './overlay.jsx';
 import styles from './form_page.module.css';
 
 // Tela de cadastro: cabeçalho e formulário na mesma coluna centralizada, com Cancelar/Salvar fixos no rodapé.
@@ -11,6 +12,7 @@ export function FormPage({ title, subtitle, back, vm, submitLabel, width = 'form
         return <Page width={width}><PageHeader title={title} back={back}/><Skeleton {...skeleton}/></Page>;
     return <Page width={width}>
         <PageHeader title={title} subtitle={subtitle} back={back}/>
+        <UnsavedChangesDialog confirmation={vm.confirmation}/>
         <form className={styles.form} noValidate onSubmit={event => { event.preventDefault(); vm.submit(); }}>
             {vm.failure && <Alert tone="danger" title="Não foi possível salvar">{vm.failure}</Alert>}
             {notice}

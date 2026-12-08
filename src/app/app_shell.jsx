@@ -1,17 +1,18 @@
 import { Suspense, useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Ellipsis, House, LogOut, MapPinOff, RotateCw, Settings, ShieldAlert, TriangleAlert } from 'lucide-react';
-import { useAuth } from './app_provider.jsx';
+import { useAuth, useRepository } from './app_provider.jsx';
 import { useAppShellViewModel } from './use_app_shell_view_model.js';
 import { Avatar, Button, ButtonLink, DropdownMenu, EmptyState, Panel, Skeleton } from '../component/ui/index.js';
 import { BrandMark } from '../component/brand.jsx';
 import { AccountPreferencesProvider } from '../feature/account/view_model/account_preferences_provider.jsx';
 import { LibrasLauncher } from '../feature/account/view/libras_launcher.jsx';
 import { DesktopSidebar } from './desktop_sidebar.jsx';
+import { can } from '../feature/auth/model/permissions.js';
 import styles from './app_shell.module.css';
 
-function Brand() {
-    return <Link to="/hoje" className={styles.brand} aria-label="Dental Flow — Hoje">
+function Brand({ sidebar = false }) {
+    return <Link to="/hoje" className={styles.brand} data-sidebar={sidebar || undefined} aria-label="Dental Flow — Hoje">
         <BrandMark size={34}/><House className={styles.brandFallback} aria-hidden="true"/><span>Dental <b>Flow</b></span>
     </Link>;
 }
@@ -43,7 +44,7 @@ export function AppShell() {
     const moreActive = vm.more.some(item => location.pathname.startsWith(item.to));
     return <AccountPreferencesProvider key={vm.user.id} userId={vm.user.id}><div className={styles.shell}>
         <a className={styles.skip} href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
-        <DesktopSidebar tabs={vm.tabs} management={vm.more} brand={<Brand/>} account={<UserMenu vm={vm} sidebar/>}/>
+        <DesktopSidebar tabs={vm.tabs} management={vm.more} brand={<Brand sidebar/>} account={<UserMenu vm={vm} sidebar/>}/>
         <header className={styles.mobileTop}>
             <Brand/>
             <UserMenu vm={vm} compact/>
@@ -54,14 +55,14 @@ export function AppShell() {
         </main>
         <nav className={styles.tabbar} aria-label="Navegação principal">
             {vm.tabs.map(item => <NavLink key={item.to} to={item.to} className={({ isActive }) => isActive ? styles.active : undefined}><span className={styles.tabIcon}><item.icon aria-hidden="true"/></span><span className={styles.tabLabel}>{item.label}</span></NavLink>)}
-            <button type="button" className={moreActive ? styles.active : undefined} onClick={() => vm.setMoreOpen(true)} aria-haspopup="dialog"><span className={styles.tabIcon}><Ellipsis aria-hidden="true"/></span><span className={styles.tabLabel}>Mais</span></button>
+            {vm.more.length > 0 && <button type="button" className={moreActive ? styles.active : undefined} onClick={() => vm.setMoreOpen(true)} aria-haspopup="dialog"><span className={styles.tabIcon}><Ellipsis aria-hidden="true"/></span><span className={styles.tabLabel}>Mais</span></button>}
         </nav>
-        <Panel open={vm.moreOpen} onOpenChange={vm.setMoreOpen} title="Mais opções">
+        {vm.more.length > 0 && <Panel open={vm.moreOpen} onOpenChange={vm.setMoreOpen} title="Mais opções">
             <ul className={styles.moreList}>
                 {vm.more.map(item => <li key={item.to}><Link to={item.to}><span className={styles.moreIcon}><item.icon aria-hidden="true"/></span><span><b>{item.label}</b><small>{item.hint}</small></span><ChevronRight aria-hidden="true"/></Link></li>)}
             </ul>
             <button type="button" className={styles.signOut} onClick={vm.signOut}><LogOut aria-hidden="true"/>Sair da conta</button>
-        </Panel>
+        </Panel>}
     </div></AccountPreferencesProvider>;
 }
 
@@ -73,14 +74,24 @@ export function RequireAuth({ children }) {
     return children;
 }
 
-export function RequireDentist({ children }) {
+export function RequirePermission({ permission, children }) {
     const { user } = useAuth();
-    return user?.accessLevel === 'DENTISTA' ? children : <ForbiddenPage/>;
+    return can(user, permission) ? children : <ForbiddenPage/>;
+}
+
+export function SignOutPage() {
+    const { user } = useAuth();
+    const repository = useRepository('auth');
+    const requested = useLocation().state?.signOut === true;
+    useEffect(() => { if (requested && user) repository.signOut(); }, [repository, requested, user]);
+    if (user)
+        return requested ? null : <Navigate to="/hoje" replace/>;
+    return <Navigate to="/entrar" replace/>;
 }
 
 export function ForbiddenPage() {
     return <div className={styles.page}><h1 className="sr-only">Sem acesso</h1>
-        <EmptyState icon={ShieldAlert} title="Esta área é do dentista responsável" action={<ButtonLink to="/hoje">Voltar para Hoje</ButtonLink>}>Seu perfil não tem acesso a esta tela. Se precisar dela, fale com o responsável da clínica.</EmptyState>
+        <EmptyState icon={ShieldAlert} title="Sua conta não tem acesso a esta área" action={<ButtonLink to="/hoje">Voltar para Hoje</ButtonLink>}>Fale com a pessoa responsável pela clínica se precisar acessar esta tela.</EmptyState>
     </div>;
 }
 

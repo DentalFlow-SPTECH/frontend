@@ -25,6 +25,7 @@ jobs:
       - run: npx playwright install --with-deps msedge
       # Unitários + E2E (API simulada) com cobertura de todo o src/; falha abaixo do piso de linhas.
       - run: npm run coverage
+      - run: npm run coverage:unit
       - name: Guardar relatório de cobertura
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useToast } from '../../../component/ui/index.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
@@ -8,13 +7,12 @@ import { validatePasswordChange } from '../model/auth_model.js';
 export function usePasswordViewModel() {
     const repository = useRepository('auth');
     const { user } = useAuth();
-    const navigate = useNavigate();
     const toast = useToast();
     const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmation: '' });
     const [errors, setErrors] = useState({});
     const [failure, setFailure] = useState('');
     const [busy, setBusy] = useState(false);
-    useUnsaved(!busy && Object.values(form).some(Boolean));
+    const { confirmation, navigateAfterSave } = useUnsaved(Object.values(form).some(Boolean), busy);
 
     function change(name, value) {
         setForm(current => ({ ...current, [name]: value }));
@@ -34,7 +32,7 @@ export function usePasswordViewModel() {
         try {
             await repository.changePassword(form.currentPassword, form.newPassword);
             toast({ title: 'Senha alterada' });
-            navigate('/hoje', { replace: true });
+            navigateAfterSave('/hoje');
         }
         catch (error) {
             setFailure(error.message);
@@ -44,5 +42,5 @@ export function usePasswordViewModel() {
         }
     }
 
-    return { form, errors, failure, busy, change, submit };
+    return { form, errors, failure, busy, change, submit, confirmation };
 }

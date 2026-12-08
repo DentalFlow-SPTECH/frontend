@@ -4,25 +4,28 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 
 ## Telas
 
-| Área | Perfis | O que faz |
+| Área | Acesso inicial | O que faz |
 | --- | --- | --- |
 | Entrar | — | Login por `POST /auth/login` (JWT). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
-| Hoje | Todos | Consultas do dia em lista (estilo conversas), próximo paciente, quem não confirmou e o detalhe com WhatsApp, ligar e próximos passos. |
+| Hoje | Todos | Consultas do dia, próximo paciente e confirmações pendentes para quem pode consultar a Agenda. A tela também serve de entrada para contas sem Agenda. |
 | Agenda | Todos | Semana em grade no computador e lista em espaços estreitos ou com texto ampliado. Dia, 3 dias e mês. A API bloqueia sobreposições e devolve o período em uma chamada. |
-| Pacientes | Todos | Busca, cadastro e ficha com histórico de consultas, procedimentos e inativação ou reativação. Pagamentos dos mapas do dia visíveis ao Dentista. |
-| Clínica | Todos (escrita: Dentista) | Dados da clínica, dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa e reativa usuários. |
+| Pacientes | Todos | Busca e filtros por coluna, cadastro e ficha com histórico de consultas, inativação e reativação. Pagamentos dos mapas do dia exigem permissão específica. |
+| Clínica | Dentista | Dados da clínica e listas filtráveis de dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa, reativa e ajusta permissões individuais. |
 | Conta | Todos | Configurações no menu do perfil. Ajusta texto de 100% a 200%, seleciona Claro, Escuro ou Alto contraste, ativa o atalho do VLibras e abre a troca da própria senha. |
 | Painel | Dentista | Previsão de fechamento, quatro indicadores, tendência mensal com tabela, pendências, faturamento por dentista e procedimento, pagamentos e pacientes para retorno. |
-| Mapa do dia | Dentista | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção; fechamento após conferência. |
-| Estoque | Dentista | Materiais com entrada, saída e ajuste (sem saldo negativo) e equipamentos com custo por uso, em listas paginadas. |
+| Mapa do dia | Dentista vinculado | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção. Fechamento após conferência. Lista mensal com filtros de data, pacientes, saldo e situação. |
+| Estoque | Dentista | Materiais com entrada, saída e ajuste de saldo e equipamentos com custo por uso. Listas e histórico de movimentações com filtros por coluna. |
+
+O perfil define as permissões iniciais da conta. Em **Clínica → Acessos da clínica → Permissões**, um dentista pode conceder ou retirar consulta, criação, edição e ações específicas em outra conta. O menu, os botões e as rotas usam as permissões efetivas retornadas pelo servidor. Alterar permissões encerra as sessões da conta afetada.
 
 ### Padrões de tela (revisão de 28/10/2026)
 
-- **Navegação:** Início leva à tela Hoje e fica fixo na barra lateral do computador. Atendimento e Gestão expandem independentemente. O controle no cabeçalho da barra alterna entre ícones com rótulos e ícones. No celular, os destinos estão nas abas e no menu Mais.
+- **Navegação:** Início leva à tela Hoje e fica fixo na barra lateral do computador. No tema claro, a sidebar usa verde-petróleo. Atendimento e Gestão expandem independentemente. O controle no cabeçalho alterna entre ícones com rótulos e ícones. No celular, os destinos estão nas abas e no menu Mais, exibido quando há destinos de gestão. A Recepção consulta dentistas e procedimentos ao operar a Agenda.
 - **Coluna centralizada:** formulários usam `FormPage` (820 px) ou `Page width="wide"` (1180 px, Agendar consulta e Mapa do dia). Cabeçalho e formulário ficam na mesma coluna, no centro da página.
-- **Listas:** linhas em grade levam `ListHeader` com o nome de cada coluna (só visual; as células têm o rótulo em texto oculto para leitores de tela). Listas que crescem usam `Paginated` + `usePagination`, com a página em `?pagina=` para voltar da ficha no mesmo lugar.
+- **Listas:** `ListHeader` mostra os nomes das colunas. Onde há filtros, o cabeçalho também tem botões para ordenar, buscar e selecionar valores. Filtros de colunas diferentes e a busca geral são combinados antes da paginação, que volta à primeira página ao aplicar. A seleção por coluna fica na memória da tela. Listas paginadas usam `Paginated` + `usePagination`, com a página em `?pagina=`.
 - **Escolha em cadastro:** `Select` nativo só para listas fixas e curtas (unidade, pagamento, tipo). Procedimentos e dentistas usam `Combobox` (digitar parte do nome, setas + Enter); na agenda, os dentistas aparecem em chips até 6 e viram busca acima disso.
 - **Endereço:** `AddressFields` pede o CEP primeiro e separa rua, número e complemento; `src/component/address.js` junta tudo no campo único `address` da API e separa de volta na edição (texto fora do padrão fica inteiro na rua).
+- **Avisos e confirmações.** Avisos aparecem no canto inferior direito no computador e abaixo do cabeçalho no celular. Fecham em 5 segundos ou 6,5 segundos quando há detalhes ou uma ação. A mesma consulta mantém um aviso com a ação mais recente. Sair de um formulário alterado pela navegação interna abre uma confirmação no sistema.
 
 Orçamentos, Caixa, Relatórios e auditoria da demonstração anterior saíram do menu e do código porque ainda não têm API (o guia proíbe simular dados salvos). O código continua no histórico do Git.
 
@@ -33,7 +36,7 @@ Orçamentos, Caixa, Relatórios e auditoria da demonstração anterior saíram d
 - `src/data/api/api.js`: rotas do guia. `src/data/session.js`: sessão com **JWT** (decisão de 05/12/2026). O token de acesso (15 min) fica só em memória e a senha não é guardada. O cookie `df_refresh` (HttpOnly, SameSite=Strict) renova o token; no `sessionStorage` fica só `{ user, lastActivity }`, para o F5 pedir um token novo. Fechar a aba encerra, 30 minutos sem uso também, e sair revoga o cookie na API. `src/data/lookups.js`: cache de dentistas, procedimentos e pacientes por clínica, porque a consulta retorna só IDs.
 - `src/feature/<módulo>/{model,repository,view_model,view}`: Models puros, Repositories sobre a API, ViewModels como hooks e Views em JSX. O ESLint verifica essas fronteiras.
 - `src/component/ui/`: componentes no padrão do shadcn/ui (código no projeto, `variant`/`size`, primitivos Radix), estilizados com CSS Modules e tokens da direção A em `src/style/tokens.css`. Ícones: `lucide-react`. Fonte: Figtree via `@fontsource`.
-- O `clinicId` vem sempre de `/auth/me`. Menus escondem o que a persona não acessa e as telas também tratam 401 (volta para Entrar) e 403 (tela de sem acesso).
+- A sessão autenticada fornece `clinicId` e as permissões efetivas. As telas tratam 401 com retorno a Entrar e mostram a página de acesso restrito em rotas protegidas.
 - `GET /auth/preferences` recupera as preferências ao entrar ou recarregar. `PUT /auth/preferences` grava as alterações da conta pelo token de acesso. Se o servidor rejeita uma alteração, a tela volta ao valor anterior e exibe o erro.
 - O atalho do VLibras abre `public/libras/index.html` em um quadro com `sandbox="allow-scripts"`. O quadro contém textos fixos de orientação para a área atual e carrega o widget ao ser aberto. A política de conteúdo do aplicativo mantém scripts externos fora da tela principal. [CSP do widget oficial](https://vlibras.gov.br/doc/widget/installation/content-security-policy.html)
 
@@ -57,6 +60,7 @@ npm run check          # lint, testes unitários e build
 npm run build:pages
 npm run test:e2e       # desktop 1440 px e celular 375 px, com API simulada
 npm run coverage       # unitários + E2E com cobertura de todo o src/ (piso de 80% das linhas); relatório em coverage/index.html
+npm run coverage:unit  # apenas unitários, modelos, repositórios e componentes sem navegador (piso de 50%); relatório em coverage/unitarios/index.html
 $env:E2E_REAL_API = '1'; npx playwright test real_api.spec.js --project=desktop   # contra a API local
 ```
 
@@ -85,7 +89,7 @@ O sistema usa o símbolo verde do dente, sem quadrado, na barra de cima e na tel
 
 ## Imagem Docker e integração contínua
 
-O workflow `.github/workflows/docker.yml` valida pull requests para `main`, pushes na `main` e execuções manuais: instala dependências, executa `npm run check`, instala o Microsoft Edge do Playwright, roda `npm run coverage` (unitários + E2E com API simulada e piso de cobertura, relatório guardado como artefato) e verifica o build Docker sem publicar. O job `e2e-real` sobe MySQL, API (main do backend) e este frontend pelo Compose da infra com `docker-compose.build.yml` e roda `real_api.spec.js` contra eles; a publicação só acontece com os dois jobs aprovados. O workflow manual de GitHub Pages continua independente.
+O workflow `.github/workflows/docker.yml` roda `npm run check`, os dois relatórios de cobertura e o build Docker em pull requests para `main`, pushes na `main` e execuções manuais. O job `e2e-real` sobe MySQL, API da `main` do backend e este frontend pelo Compose da infra com `docker-compose.build.yml`. A publicação depende da aprovação dos dois jobs. O workflow manual de GitHub Pages continua independente.
 
 Após essas verificações, somente execuções da `main` publicam `jorglcs/dentalflow-frontend:latest` e `jorglcs/dentalflow-frontend:sha-<commit completo>` para Linux AMD64 e ARM64. A publicação é serializada; execuções cujo commit já não é a ponta da `main` são ignoradas antes do envio. Configure os secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` no GitHub, com acesso de escrita ao repositório público de imagens. Nunca inclua o token no código.
 

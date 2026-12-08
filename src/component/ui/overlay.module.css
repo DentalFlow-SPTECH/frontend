@@ -24,13 +24,16 @@
   .panelFoot { padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); }
 }
 
-.dialog { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 32px)); background: var(--card); border-radius: 24px; padding: 26px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 12px; animation: pop .16s ease-out; }
+.dialog { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: clamp(16px, 4vw, 26px); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 12px; animation: pop .16s ease-out; }
 @keyframes pop { from { transform: translate(-50%, -46%); opacity: 0; } }
 .dialog:focus { outline: none; }
+.dialogIcon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--radius); color: var(--primary); background: var(--primary-soft); }
+.dialogIcon svg { width: 22px; height: 22px; }
+.dialog[data-tone="danger"] .dialogIcon { color: var(--destructive); background: var(--destructive-soft); }
 .dialogTitle { font-size: 1.3125rem; font-weight: 800; margin: 0; }
 .dialogText { color: var(--muted-foreground); font-size: 1rem; line-height: 1.5; margin: 0; }
 .dialogActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-@media (max-width: 479px) { .dialogActions > * { flex: 1; } }
+@media (max-width: 479px) { .dialogActions { flex-direction: column; } }
 
 .menu { z-index: 50; min-width: 220px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 6px; box-shadow: var(--shadow-lg); animation: fade .12s ease-out; }
 .menuItem { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 0.9375rem; cursor: pointer; outline: none; color: var(--foreground); }

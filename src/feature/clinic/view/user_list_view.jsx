@@ -1,4 +1,4 @@
-import { Ban, Check, KeyRound, Pencil, UserPlus, Users } from 'lucide-react';
+import { Ban, Check, KeyRound, Pencil, Search, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import { Alert, Avatar, Badge, Button, ButtonLink, Card, ConfirmDialog, EmptyState, ErrorState, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
 import { roleLabel } from '../../auth/model/auth_model.js';
 import { useUserListViewModel } from '../view_model/use_clinic_view_models.js';
@@ -11,10 +11,12 @@ export function UserListPage() {
             actions={<ButtonLink to="/clinica/usuarios/novo" icon={UserPlus}>Criar acesso</ButtonLink>}/>
         {vm.error && <ErrorState error={vm.error} onRetry={vm.reload}/>}
         {vm.loading && <Skeleton rows={4} height={56}/>}
-        {!vm.loading && !vm.error && !vm.pager.total && <EmptyState icon={Users} title="Nenhum acesso cadastrado"
+        {!vm.loading && !vm.error && !vm.total && <EmptyState icon={Users} title="Nenhum acesso cadastrado"
             action={<ButtonLink to="/clinica/usuarios/novo">Criar acesso</ButtonLink>}/>}
-        {vm.pager.total > 0 && <Card><Paginated pager={vm.pager} noun="usuários">
-            <ListHeader className={styles.header} columns={['Usuário', 'Perfil', 'Situação', 'Ações']}/>
+        {vm.total > 0 && <Card><Paginated pager={vm.pager} noun="usuários">
+            <ListHeader className={styles.header} filters={vm.columns.controls} columns={['Usuário', 'Perfil', 'Situação', 'Ações']}/>
+            {!vm.pager.total && <EmptyState icon={Search} title="Nenhum acesso encontrado"
+                action={<Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>}/>}
             <ul className={styles.rows}>
                 {vm.pager.items.map(user => <li className={styles.row} key={user.id}>
                     <div className={styles.identity}><Avatar name={user.name}/><div><b>{user.name}</b>
@@ -26,6 +28,8 @@ export function UserListPage() {
                             ? <ButtonLink to="/minha-conta/senha" icon={KeyRound} variant="secondary">Trocar minha senha</ButtonLink>
                             : <><ButtonLink to={'/clinica/usuarios/' + user.id + '/editar'} variant="secondary" icon={Pencil}
                                 aria-label={'Editar ' + user.name}>Editar</ButtonLink>
+                                <ButtonLink to={`/clinica/usuarios/${user.id}/permissoes`} variant="secondary" icon={ShieldCheck}
+                                    aria-label={`Permissões de ${user.name}`}>Permissões</ButtonLink>
                                 <Button variant={user.active ? 'danger' : 'secondary'}
                                     aria-label={(user.active ? 'Desativar ' : 'Reativar ') + user.name}
                                     onClick={() => vm.select(user)}>{user.active ? 'Desativar' : 'Reativar'}</Button></>}

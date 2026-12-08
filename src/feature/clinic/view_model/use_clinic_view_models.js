@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
-import { usePagination } from '../../../component/use_pagination.js';
+import { useColumnPagination } from '../../../component/use_column_pagination.js';
 import { useCepLookup } from '../../../component/use_cep_lookup.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
 import { useToast } from '../../../component/ui/index.js';
-import { maskCep, maskCnpj, maskPhone, normalizeText } from '../../../component/format.js';
-import { isDentist } from '../../auth/model/auth_model.js';
+import { brl, maskCep, maskCnpj, maskPhone, normalizeText } from '../../../component/format.js';
+import { roleLabel } from '../../auth/model/auth_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
 import {
     emptyClinicForm, emptyDentistForm, emptyProcedureForm, emptyUserForm, formFromClinic, formFromDentist, formFromProcedure, formFromUser,
     validateClinic, validateDentist, validateProcedure, validateUser,
@@ -18,10 +19,26 @@ export function useClinicHubViewModel() {
     const { user } = useAuth();
     const query = useQuery('clinic-hub', () => Promise.all([repository.clinic(), repository.dentists(), repository.procedures()])
         .then(([clinic, dentists, procedures]) => ({ clinic, dentists, procedures })));
-    return { canEdit: isDentist(user), data: query.data, loading: query.firstLoad, error: query.error, reload: query.reload };
+    return { canEdit: can(user, permissions.clinicEdit), canManageUsers: can(user, permissions.manageUsers),
+        data: query.data, loading: query.firstLoad, error: query.error, reload: query.reload };
 }
 
 const catalogPageSize = 20;
+const catalogColumns = {
+    dentists: [
+        { label: 'Dentista', value: item => item.name },
+        { label: 'Celular', value: item => item.phone, format: maskPhone },
+    ],
+    procedures: [
+        { label: 'Procedimento', value: item => item.name },
+        { label: 'Preço', value: item => item.price == null ? null : Number(item.price), numeric: true, format: brl },
+    ],
+};
+const userColumns = [
+    { label: 'Usuário', value: user => user.name },
+    { label: 'Perfil', value: user => user.accessLevel, format: roleLabel },
+    { label: 'Situação', value: user => user.active ? 'Ativo' : 'Inativo' },
+];
 
 export function useCatalogViewModel(kind) {
     const repository = useRepository('clinic');
@@ -29,11 +46,15 @@ export function useCatalogViewModel(kind) {
     const [term, setTerm] = useState('');
     const query = useQuery(`catalog:${kind}`, () => (kind === 'dentists' ? repository.dentists() : repository.procedures()));
     const text = normalizeText(term);
-    const items = [...(query.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    const records = query.data ?? [];
+    const items = [...records].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
         .filter(item => !text || normalizeText(`${item.name} ${item.cro ?? ''} ${item.specialty ?? ''}`).includes(text));
-    const pager = usePagination(items, catalogPageSize);
+    const columns = useColumnPagination({ rows: items, source: records, columns: catalogColumns[kind], size: catalogPageSize, scope: kind });
+    const { pager } = columns;
     return {
-        canEdit: isDentist(user), items: pager.items, pager, total: query.data?.length ?? 0, term,
+        canCreate: can(user, kind === 'dentists' ? permissions.dentistCreate : permissions.procedureCreate),
+        canEdit: can(user, kind === 'dentists' ? permissions.dentistEdit : permissions.procedureEdit),
+        items: pager.items, pager, columns, total: records.length, term,
         setTerm: value => { setTerm(value); pager.setPage(1); },
         loading: query.firstLoad, error: query.error, reload: query.reload,
     };
@@ -42,14 +63,13 @@ export function useCatalogViewModel(kind) {
 // Formulário genérico de cadastro: carrega (na edição), valida, envia e mostra o erro da API no campo certo.
 function useEntityForm({ key, load, empty, fromEntity, validate, save, masks = {}, done, apiField = () => null }) {
     const toast = useToast();
-    const navigate = useNavigate();
     const query = useQuery(key, load);
     const [form, setForm] = useState(null);
     const [errors, setErrors] = useState({});
     const [failure, setFailure] = useState('');
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
-    useUnsaved(dirty && !busy);
+    const { confirmation, navigateAfterSave } = useUnsaved(dirty, busy);
     const current = form ?? (query.data === undefined ? null : query.data ? fromEntity(query.data) : empty());
     function change(field, value) {
         setForm({ ...current, [field]: masks[field] ? masks[field](value) : value });
@@ -76,7 +96,7 @@ function useEntityForm({ key, load, empty, fromEntity, validate, save, masks = {
             setDirty(false);
             const { message, to } = done(saved, current);
             toast({ title: message });
-            navigate(to, { replace: true });
+            navigateAfterSave(to);
         }
         catch (error) {
             const field = error.status === 422 ? apiField(error.message) : null;
@@ -89,7 +109,7 @@ function useEntityForm({ key, load, empty, fromEntity, validate, save, masks = {
             setBusy(false);
         }
     }
-    return { form: current, errors, failure, busy, change, patch, submit, loading: query.firstLoad, error: query.error, reload: query.reload, dirty };
+    return { form: current, errors, failure, busy, change, patch, submit, loading: query.firstLoad, error: query.error, reload: query.reload, dirty, confirmation };
 }
 
 export function useClinicFormViewModel() {
@@ -171,7 +191,8 @@ export function useUserListViewModel() {
     const { user } = useAuth();
     const toast = useToast();
     const query = useQuery('clinic-users', () => repository.users());
-    const pager = usePagination(query.data ?? [], catalogPageSize);
+    const records = query.data ?? [];
+    const columns = useColumnPagination({ rows: records, columns: userColumns, size: catalogPageSize });
     const [target, setTarget] = useState(null);
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState('');
@@ -200,5 +221,6 @@ export function useUserListViewModel() {
         }
     }
 
-    return { pager, self: user?.id, loading: query.firstLoad, error: query.error, reload: query.reload, target, select, busy, failure, confirm };
+    return { pager: columns.pager, columns, total: records.length, self: user?.id, loading: query.firstLoad,
+        error: query.error, reload: query.reload, target, select, busy, failure, confirm };
 }

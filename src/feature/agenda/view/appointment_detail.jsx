@@ -40,16 +40,16 @@ export function AppointmentDetail({ item, today, actions }) {
             { icon: StickyNote, label: 'Observação', value: item.notes },
         ]}/>
         {item.status === 'CANCELADO' || item.status === 'FALTOU'
-            ? <Alert tone={item.status === 'CANCELADO' ? 'danger' : 'warning'} title={item.status === 'CANCELADO' ? 'Consulta cancelada' : 'Paciente faltou'}>Para atender de novo, agende uma nova consulta.</Alert>
-            : <StepTrack steps={steps} current={item.status} caption={<>Situação: <b>{appointmentStatus[item.status].label}</b>{next ? <> · Próximo: <b>{actionLabel(item.status).toLowerCase()}</b></> : ''}</>}/>}
+            ? <Alert tone={item.status === 'CANCELADO' ? 'danger' : 'warning'} title={item.status === 'CANCELADO' ? 'Consulta cancelada' : 'Paciente faltou'}>{actions.canCreate && 'Para atender de novo, agende uma nova consulta.'}</Alert>
+            : <StepTrack steps={steps} current={item.status} caption={<>Situação: <b>{appointmentStatus[item.status].label}</b>{next && actions.allows(next) ? <> · Próximo: <b>{actionLabel(item.status).toLowerCase()}</b></> : ''}</>}/>}
         {item.status === 'CONCLUIDO' && <Alert tone="success" title="Atendimento concluído"/>}
         <div className={styles.detailActions}>
-            {open && next && <Button size="lg" block icon={next === 'CONFIRMADO' ? Clock : Stethoscope} busy={actions.busy === next} onClick={() => actions.advance(item)}>{actionLabel(item.status)}</Button>}
-            {!open && <ButtonLink size="lg" block variant="soft" icon={RotateCcw} to={`/agenda/nova?paciente=${item.patientId}&dentista=${item.dentistId}`}>Agendar de novo</ButtonLink>}
-            {open && <div className={styles.moreActions}>
-                <ButtonLink variant="secondary" icon={CalendarSync} to={`/agenda/${item.id}/editar`}>Remarcar</ButtonLink>
-                <Button variant="danger" icon={UserX} onClick={() => actions.askConfirm('FALTOU')}>Faltou</Button>
-                <Button variant="danger" icon={X} onClick={() => actions.askConfirm('CANCELADO')}>Cancelar</Button>
+            {open && next && actions.allows(next) && <Button size="lg" block icon={next === 'CONFIRMADO' ? Clock : Stethoscope} busy={actions.busy === next} onClick={() => actions.advance(item)}>{actionLabel(item.status)}</Button>}
+            {!open && actions.canCreate && <ButtonLink size="lg" block variant="soft" icon={RotateCcw} to={`/agenda/nova?paciente=${item.patientId}&dentista=${item.dentistId}`}>Agendar de novo</ButtonLink>}
+            {open && (actions.canEdit || actions.allows('FALTOU') || actions.allows('CANCELADO')) && <div className={styles.moreActions}>
+                {actions.canEdit && <ButtonLink variant="secondary" icon={CalendarSync} to={`/agenda/${item.id}/editar`}>Remarcar</ButtonLink>}
+                {actions.allows('FALTOU') && <Button variant="danger" icon={UserX} onClick={() => actions.askConfirm('FALTOU')}>Faltou</Button>}
+                {actions.allows('CANCELADO') && <Button variant="danger" icon={X} onClick={() => actions.askConfirm('CANCELADO')}>Cancelar</Button>}
             </div>}
         </div>
         <ConfirmDialog open={Boolean(confirm)} onOpenChange={value => { if (!value) actions.closeConfirm(); }} title={confirm?.title} description={confirm?.text}

@@ -1,4 +1,4 @@
-// Painel mensal (somente DENTISTA). A clínica vem da autenticação; `dentistId` filtra um dentista.
+// Painel mensal da clínica autenticada. `dentistId` filtra um dentista.
 export function createDashboardRepository({ api, lookups }) {
     return {
         overview: ({ year, month, dentistId }) => api.dashboard.overview({ year, month, dentistId: dentistId || undefined }),

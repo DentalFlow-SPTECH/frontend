@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useRepository } from '../../../app/app_provider.jsx';
-import { useToast } from '../../../component/ui/index.js';
+import { useRef, useState } from 'react';
+import { useAuth, useRepository } from '../../../app/app_provider.jsx';
+import { useClearToastGroup, useToast } from '../../../component/ui/index.js';
 import { firstName } from '../../../component/format.js';
+import { appointmentStatusPermission, can, permissions } from '../../auth/model/permissions.js';
 import { nextStatus } from '../model/agenda_model.js';
 
 const doneMessage = {
@@ -17,31 +18,45 @@ const doneMessage = {
 // por isso pedem confirmação e não oferecem "Desfazer".
 export function useAppointmentActions(onChanged) {
     const repository = useRepository('agenda');
+    const { user } = useAuth();
     const toast = useToast();
+    const clearToast = useClearToastGroup();
+    const changing = useRef(false);
     const [busy, setBusy] = useState('');
     const [confirm, setConfirm] = useState(null);
+    const allows = status => can(user, appointmentStatusPermission(status));
 
     async function change(item, status, { offerUndo = true } = {}) {
+        if (changing.current || !allows(status))
+            return;
+        changing.current = true;
+        const group = `consulta:${item.id}`;
+        clearToast(group);
         setBusy(status);
         try {
             const updated = await repository.setStatus(item.id, status);
             onChanged?.(updated);
-            const reversible = offerUndo && !['CANCELADO', 'FALTOU'].includes(status);
+            const reversible = offerUndo && allows(item.status) && !['CANCELADO', 'FALTOU'].includes(status);
             toast({
+                group,
                 title: (doneMessage[status] ?? doneMessage.AGENDADO)(firstName(item.patientName)),
                 action: reversible ? { label: 'Desfazer', onClick: () => change(updated, item.status, { offerUndo: false }) } : undefined,
             });
         }
         catch (error) {
-            toast({ tone: 'danger', title: 'Não foi possível mudar a situação', description: error.message });
+            toast({ group, tone: 'danger', title: 'Não foi possível mudar a situação', description: error.message });
         }
         finally {
+            changing.current = false;
             setBusy('');
             setConfirm(null);
         }
     }
 
     return {
+        canCreate: can(user, permissions.appointmentCreate),
+        canEdit: can(user, permissions.appointmentEdit),
+        allows,
         busy,
         confirm,
         askConfirm: setConfirm,

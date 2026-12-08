@@ -5,6 +5,7 @@ import { useQuery } from '../../../component/use_query.js';
 import { useMediaQuery, useNow } from '../../../component/use_media_query.js';
 import { dateLong, firstName, isoDate } from '../../../component/format.js';
 import { greeting } from '../../auth/model/auth_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
 import { findNext, groupByPeriod, minutesUntil, weekOf } from '../model/agenda_model.js';
 import { useAppointmentActions } from './use_appointment_actions.js';
 
@@ -12,6 +13,7 @@ import { useAppointmentActions } from './use_appointment_actions.js';
 export function useTodayViewModel() {
     const repository = useRepository('agenda');
     const { user } = useAuth();
+    const canSeeAgenda = can(user, permissions.agendaRead);
     const [params, setParams] = useSearchParams();
     const wide = useMediaQuery('(min-width: 1100px)');
     const now = useNow();
@@ -21,7 +23,7 @@ export function useTodayViewModel() {
     const [selectedId, setSelectedId] = useState(null);
     const [sheetOpen, setSheetOpen] = useState(false);
 
-    const query = useQuery(`today:${today}`, () => repository.days([today]));
+    const query = useQuery(`today:${today}:${canSeeAgenda}`, () => canSeeAgenda ? repository.days([today]) : null);
     const all = query.data?.byDate?.[today] ?? [];
     const dentists = query.data?.dentists ?? [];
     const items = all.filter(item => !dentistId || String(item.dentistId) === dentistId);
@@ -33,6 +35,7 @@ export function useTodayViewModel() {
 
     return {
         title: `${greeting(now)}, ${firstName(user?.name)}`,
+        canSeeAgenda,
         subtitle: `${dateLong(today)} · ${items.length} ${items.length === 1 ? 'consulta' : 'consultas'}`,
         today, nowMinutes, wide,
         loading: query.firstLoad, error: query.error, reload: query.reload,

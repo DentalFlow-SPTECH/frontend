@@ -1,31 +1,44 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useRepository } from '../../../app/app_provider.jsx';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useAuth, useRepository } from '../../../app/app_provider.jsx';
+import { useColumnPagination } from '../../../component/use_column_pagination.js';
 import { useQuery } from '../../../component/use_query.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
 import { useToast } from '../../../component/ui/index.js';
-import { brl, dateLong, isoDate, monthName } from '../../../component/format.js';
+import { brl, dateLong, dateShort, isoDate, monthName } from '../../../component/format.js';
 import { monthParam, shiftMonth } from '../../dashboard/model/dashboard_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
 import {
     emptyDailyMapForm, emptyExpense, emptyVisit, emptyVoucher, formFromDailyMap, previewTotals, readyToClose, validateDailyMap, visitsFromAppointments,
 } from '../model/daily_map_model.js';
 
+const mapColumns = [
+    { label: 'Data', value: map => map.date, format: dateShort },
+    { label: 'Pacientes', value: map => Number(map.patientCount), numeric: true },
+    { label: 'Saldo', value: map => Number(map.finalBalance), numeric: true, format: brl },
+    { label: 'Situação', value: map => map.status, format: status => status === 'FECHADO' ? 'Fechado' : 'Aberto' },
+];
+
 export function useDailyMapListViewModel() {
     const repository = useRepository('dailyMap');
+    const { user } = useAuth();
     const [params, setParams] = useSearchParams();
     const period = monthParam(params.get('mes'));
     const start = `${period.year}-${String(period.month).padStart(2, '0')}-01`;
     const end = isoDate(new Date(period.year, period.month, 0));
     const query = useQuery(`maps:${start}`, () => repository.range(start, end));
     const maps = [...(query.data ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+    const columns = useColumnPagination({ rows: maps, columns: mapColumns, size: 20, scope: start });
     const sum = field => maps.reduce((total, map) => total + Number(map[field] ?? 0), 0);
     const today = isoDate(new Date());
+    const todayMap = maps.find(map => map.date === today);
     const current = period.year === new Date().getFullYear() && period.month === new Date().getMonth() + 1;
     return {
-        periodLabel: `${monthName(period.month)} de ${period.year}`, maps, loading: query.firstLoad, error: query.error, reload: query.reload,
+        periodLabel: `${monthName(period.month)} de ${period.year}`,
+        maps: columns.pager.items, total: maps.length, columns, loading: query.firstLoad, error: query.error, reload: query.reload,
         totals: { gross: sum('generalGross'), outflows: sum('totalDiscounts') + sum('totalExpenses'), balance: sum('finalBalance'), patients: sum('patientCount') },
-        todayLink: maps.some(map => map.date === today) ? `/mapa/${maps.find(map => map.date === today).id}` : `/mapa/novo?data=${today}`,
-        todayDone: maps.some(map => map.date === today),
+        todayLink: todayMap ? `/mapa/${todayMap.id}` : `/mapa/novo?data=${today}`,
+        todayDone: Boolean(todayMap), canCreate: can(user, permissions.mapCreate),
         previous: () => setParams({ mes: shiftMonth(period, -1) }),
         next: () => setParams({ mes: shiftMonth(period, 1) }),
         canGoNext: !current,
@@ -34,6 +47,8 @@ export function useDailyMapListViewModel() {
 
 export function useDailyMapDetailViewModel() {
     const repository = useRepository('dailyMap');
+    const { user } = useAuth();
+    const canClose = can(user, permissions.mapClose);
     const toast = useToast();
     const { id } = useParams();
     const query = useQuery(`map:${id}`, () => repository.get(Number(id)));
@@ -44,8 +59,10 @@ export function useDailyMapDetailViewModel() {
         map, loading: query.firstLoad, error: query.error, reload: query.reload,
         title: map ? dateLong(map.date) : 'Mapa do dia',
         open: map?.status === 'ABERTO', ready: map ? readyToClose(map) : false,
-        confirming, setConfirming, busy,
+        confirming, setConfirming, busy, canClose, canEdit: can(user, permissions.mapEdit),
         async close() {
+            if (!canClose || busy)
+                return;
             setBusy(true);
             try {
                 const closed = await repository.close(Number(id));
@@ -66,7 +83,6 @@ export function useDailyMapDetailViewModel() {
 export function useDailyMapFormViewModel() {
     const repository = useRepository('dailyMap');
     const toast = useToast();
-    const navigate = useNavigate();
     const { id } = useParams();
     const [params] = useSearchParams();
     const editing = Boolean(id);
@@ -85,7 +101,7 @@ export function useDailyMapFormViewModel() {
     const [failure, setFailure] = useState('');
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
-    useUnsaved(dirty && !busy);
+    const { confirmation, navigateAfterSave } = useUnsaved(dirty, busy);
     const current = form ?? query.data?.form ?? null;
 
     function edit(next) {
@@ -99,7 +115,7 @@ export function useDailyMapFormViewModel() {
         editing, date: current?.date ?? date, loading: query.firstLoad, error: query.error, reload: query.reload,
         existing: query.data?.existing ?? null, suggested: query.data?.suggested ?? 0,
         procedureOptions: (query.data?.procedures ?? []).map(item => ({ value: String(item.id), label: item.name, detail: item.price ? brl(item.price) : '' })),
-        form: current, errors, failure, busy,
+        form: current, errors, failure, busy, confirmation,
         totals: current ? previewTotals(current) : null,
         change: (field, value) => { edit({ ...current, [field]: value }); setErrors(found => ({ ...found, [field]: undefined })); },
         changeRow: (list, index, field, value) => { updateList(list, index, field, value); setErrors(found => ({ ...found, [`${list}.${index}.${field}`]: undefined })); },
@@ -118,7 +134,7 @@ export function useDailyMapFormViewModel() {
                 const saved = await repository.save(editing ? Number(id) : null, current);
                 setDirty(false);
                 toast({ title: editing ? 'Mapa atualizado' : 'Mapa do dia salvo', description: 'Os totais foram calculados.' });
-                navigate(`/mapa/${saved.id}`, { replace: true });
+                navigateAfterSave(`/mapa/${saved.id}`);
             }
             catch (error) {
                 setFailure(error.message);

@@ -39,7 +39,8 @@ export function createAgendaRepository({ api, lookups, clinicId, user }) {
             return api.appointment.create(toAppointmentPayload(form, { clinicId: clinicId(), userId: user()?.id }));
         },
         update(id, form, current) {
-            return api.appointment.update(id, toAppointmentPayload(form, { clinicId: clinicId(), userId: current.userId ?? user()?.id, status: current.status }));
+            const { status: _status, ...payload } = toAppointmentPayload(form, { clinicId: clinicId(), userId: current.userId ?? user()?.id });
+            return api.appointment.update(id, payload);
         },
     };
 }

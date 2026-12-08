@@ -95,7 +95,8 @@ function dashboard(query) {
     };
 }
 
-const publicUser = user => ({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel });
+const publicUser = user => ({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel,
+    ...(user.permissions && { permissions: user.permissions }) });
 
 // JWT falso com iat/exp de verdade (o cliente lê a duração do payload); a assinatura não é conferida.
 function issueSession(db, user) {
@@ -122,7 +123,8 @@ function totalsOf(map) {
 function handle(db, method, path, query, body, user) {
     if (path === '/auth/me')
         return ok(publicUser(user));
-    if (user.accessLevel !== 'DENTISTA' && (dentistOnly(path) || dentistWrite(method, path)))
+    const stockRead = method === 'GET' && path.startsWith('/inventory/') && user.permissions?.includes('INVENTORY_READ');
+    if (user.accessLevel !== 'DENTISTA' && !stockRead && (dentistOnly(path) || dentistWrite(method, path)))
         return fail(403, 'AUTH002', 'Acesso não permitido para este perfil.');
     let match;
     if (path === '/clinic/1')

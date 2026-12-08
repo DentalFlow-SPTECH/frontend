@@ -54,6 +54,26 @@ test.describe('agenda e hoje', () => {
         await expect(panel.getByRole('link', { name: 'Agendar de novo' })).toBeVisible();
     });
 
+    test('fechar um aviso não trava os próximos e a consulta aparece uma vez na fila', async ({ page }) => {
+        await useFakeApi(page, { clock: false });
+        await signIn(page, 'ana', '/agenda?ver=dia&data=2026-10-28&consulta=107');
+        const panel = page.getByRole('dialog');
+        const notices = page.locator('[data-toast]');
+        await expect(panel.getByRole('heading', { name: 'Roberto Nunes' })).toBeVisible();
+        await panel.getByRole('button', { name: 'Confirmar', exact: true }).click();
+        await expect(notices.getByText('Consulta de Roberto confirmada')).toBeVisible();
+        await notices.getByRole('button', { name: 'Fechar aviso' }).click();
+        await expect(notices).toHaveCount(0);
+
+        await panel.getByRole('button', { name: 'Iniciar atendimento', exact: true }).click();
+        await expect(notices.getByText('Atendimento de Roberto iniciado')).toBeVisible();
+        await panel.getByRole('button', { name: 'Concluir atendimento', exact: true }).click();
+        await expect(notices.getByText('Atendimento de Roberto concluído')).toBeVisible();
+        await expect(notices).toHaveCount(1);
+        await page.mouse.move(3, 3);
+        await expect(notices).toHaveCount(0, { timeout: 8500 });
+    });
+
     test('dia no computador separa colunas por dentista; mês mostra a contagem', async ({ page, isMobile }) => {
         test.skip(isMobile, 'colunas por dentista são da tela larga');
         await useFakeApi(page);

@@ -21,7 +21,12 @@ export function createApi(http) {
             updatePreferences: body => http.put('/auth/preferences', body),
         },
         clinic: { get: id => http.get(`/clinic/${id}`), update: (id, body) => http.put(`/clinic/${id}`, body) },
-        user: { ...resource(http, '/user'), setActive: (id, active) => http.patch('/user/' + id + '/status', null, { params: { active } }) },
+        user: {
+            ...resource(http, '/user'),
+            setActive: (id, active) => http.patch(`/user/${id}/status`, null, { params: { active } }),
+            permissions: id => http.get(`/user/${id}/permissions`),
+            updatePermissions: (id, permissions) => http.put(`/user/${id}/permissions`, { permissions }),
+        },
         dentist: resource(http, '/dentist'),
         procedure: resource(http, '/procedure'),
         patient: {

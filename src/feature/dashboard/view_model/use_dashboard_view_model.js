@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useRepository } from '../../../app/app_provider.jsx';
+import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
 import { firstName, monthName, parseDate } from '../../../component/format.js';
 import { firstDashboardYear, monthKey, monthParam, pendingItems, shiftMonth, subtitleFor } from '../model/dashboard_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
+
+const pendingPermissions = { maps: permissions.mapRead, vouchers: permissions.mapRead, appointments: permissions.agendaRead, stock: permissions.inventoryRead };
 
 export function useDashboardViewModel() {
     const repository = useRepository('dashboard');
+    const { user } = useAuth();
     const [params, setParams] = useSearchParams();
     const period = monthParam(params.get('mes'));
     const rawDentistId = params.get('dentista') ?? '';
@@ -32,7 +36,8 @@ export function useDashboardViewModel() {
         periodLabel: monthName(period.month) + ' de ' + period.year,
         loading: query.loading, error: query.error, reload: query.reload,
         overview,
-        pending: overview ? pendingItems(overview.pending, dentistId) : [],
+        pending: overview ? pendingItems(overview.pending, dentistId).filter(item => can(user, pendingPermissions[item.type])) : [],
+        canSeeMaps: can(user, permissions.mapRead),
         lastMonth: overview?.lastMonthWithData && monthKey(overview.lastMonthWithData) !== selectedMonth ? overview.lastMonthWithData : null,
         jumpToMonth: month => setFilter('mes', monthKey(month)),
         dentistId,

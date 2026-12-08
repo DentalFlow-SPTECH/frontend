@@ -69,5 +69,6 @@ export const toEquipmentPayload = form => ({
     usefulLifeUses: Number(form.usefulLifeUses), completedUses: Number(form.completedUses || 0), active: form.active,
 });
 
+export const stockLevelLabels = { empty: 'Em falta', low: 'Abaixo do mínimo', ok: 'Em dia' };
 export const stockLevel = product => (Number(product.currentStock) <= 0 ? 'empty' : product.lowStock ? 'low' : 'ok');
 export const usagePercent = item => Math.min(100, Math.round((Number(item.completedUses) / Math.max(1, Number(item.usefulLifeUses))) * 100));

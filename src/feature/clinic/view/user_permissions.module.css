@@ -1,0 +1,8 @@
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: 16px; }
+.resource { min-width: 0; border: 0; border-bottom: 1px solid var(--border); margin: 0 0 12px; padding: 0 0 12px; }
+.resource:last-child { border: 0; margin-bottom: 0; padding-bottom: 0; }
+.resource legend { font-weight: 800; padding: 0; margin-bottom: 2px; }
+.actions { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.actions label { overflow-wrap: anywhere; }
+.hint { font-size: .875rem; color: var(--muted-foreground); }
+.reset { align-self: start; }

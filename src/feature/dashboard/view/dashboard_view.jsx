@@ -10,13 +10,13 @@ import styles from './dashboard.module.css';
 const pendingIcons = { maps: ClipboardList, appointments: CalendarClock, stock: Package, vouchers: Receipt };
 const cap = text => text.charAt(0).toLocaleUpperCase('pt-BR') + text.slice(1);
 
-function MonthlyForecast({ overview, lastMonth, jumpToMonth }) {
+function MonthlyForecast({ overview, lastMonth, jumpToMonth, canSeeMaps }) {
     const { current, forecast, previous, status } = overview;
     const month = monthName(overview.month);
     if (!current.workedDays)
         return <Alert title="Sem mapas do dia neste período" action={lastMonth
             ? <Button onClick={() => jumpToMonth(lastMonth)} className={styles.action} variant="secondary">Ver {monthName(lastMonth.month)} de {lastMonth.year}</Button>
-            : <ButtonLink to="/mapa" className={styles.action} variant="secondary">Abrir mapa do dia</ButtonLink>}>
+            : canSeeMaps && <ButtonLink to="/mapa" className={styles.action} variant="secondary">Abrir mapa do dia</ButtonLink>}>
             O faturamento e o resultado aparecem após o lançamento dos mapas.
         </Alert>;
 
@@ -110,7 +110,7 @@ export function DashboardPage() {
         {vm.error && <ErrorState error={vm.error} onRetry={vm.reload}/>}
         {vm.loading && !vm.overview && <Skeleton rows={3} height={110}/>}
         {vm.overview && <div className={styles.content} aria-busy={vm.loading}>
-            <MonthlyForecast overview={vm.overview} lastMonth={vm.lastMonth} jumpToMonth={vm.jumpToMonth}/>
+            <MonthlyForecast overview={vm.overview} lastMonth={vm.lastMonth} jumpToMonth={vm.jumpToMonth} canSeeMaps={vm.canSeeMaps}/>
             <Indicators overview={vm.overview}/>
             <div className={styles.primaryGrid}>
                 <OverviewTrend overview={vm.overview}/>

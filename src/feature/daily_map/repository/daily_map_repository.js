@@ -1,7 +1,7 @@
 import { enrich, indexById } from '../../agenda/model/agenda_model.js';
 import { toDailyMapPayload } from '../model/daily_map_model.js';
 
-// Mapa clínico diário (somente DENTISTA). Clínica, dentista e usuário vêm da autenticação.
+// Mapa clínico diário do dentista vinculado. Clínica, dentista e usuário vêm da autenticação.
 export function createDailyMapRepository({ api, lookups, user }) {
     return {
         range: (start, end) => api.dailyMap.list({ start, end }),

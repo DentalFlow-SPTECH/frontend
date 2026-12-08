@@ -2,18 +2,19 @@ import { Link } from 'react-router-dom';
 import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, Cog, Package, PackagePlus, Pencil, Plus, Scale, Search } from 'lucide-react';
 import { Alert, Badge, Button, ButtonLink, Card, Checkbox, Chips, EmptyState, ErrorState, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Panel, Segmented, Select, Skeleton, Stat, Textarea } from '../../../component/ui/index.js';
 import { brl, numberLabel } from '../../../component/format.js';
-import { stockLevel, units, usagePercent } from '../model/inventory_model.js';
+import { stockLevel, stockLevelLabels, units, usagePercent } from '../model/inventory_model.js';
 import { useEquipmentFormViewModel, useInventoryViewModel, useProductDetailViewModel, useProductFormViewModel } from '../view_model/use_inventory_view_models.js';
 import styles from './inventory.module.css';
 
-const levelBadge = { empty: ['danger', 'Em falta'], low: ['warning', 'Abaixo do mínimo'], ok: ['success', 'Em dia'] };
+const levelTones = { empty: 'danger', low: 'warning', ok: 'success' };
 
 export function InventoryPage() {
     const vm = useInventoryViewModel();
     const materials = vm.tab === 'materiais';
+    const EquipmentRow = vm.canEdit ? Link : 'div';
     return <>
         <PageHeader title="Estoque" subtitle="Materiais e equipamentos da clínica"
-            actions={<ButtonLink to={materials ? '/estoque/materiais/novo' : '/estoque/equipamentos/novo'} icon={Plus}>{materials ? 'Novo material' : 'Novo equipamento'}</ButtonLink>}/>
+            actions={vm.canCreate && <ButtonLink to={materials ? '/estoque/materiais/novo' : '/estoque/equipamentos/novo'} icon={Plus}>{materials ? 'Novo material' : 'Novo equipamento'}</ButtonLink>}/>
         <div className={styles.toolbar}>
             <Segmented label="Tipo" options={[{ value: 'materiais', label: 'Materiais' }, { value: 'equipamentos', label: 'Equipamentos' }]} value={vm.tab} onChange={vm.setTab}/>
             <Chips label="Situação" options={[{ value: '1', label: 'Ativos' }, { value: '', label: 'Todos' }]} value={vm.onlyActive ? '1' : ''} onChange={value => vm.setOnlyActive(Boolean(value))}/>
@@ -22,29 +23,32 @@ export function InventoryPage() {
         {vm.lowCount > 0 && <div className={styles.notice}><Alert tone="warning" title={vm.lowCount === 1 ? '1 material precisa de reposição' : `${vm.lowCount} materiais precisam de reposição`}>Estão em falta ou abaixo do estoque mínimo.</Alert></div>}
         {vm.error && !vm.total ? <ErrorState error={vm.error} onRetry={vm.reload}/>
             : vm.loading ? <Skeleton rows={5}/>
-            : !vm.items.length ? <EmptyState icon={materials ? Package : Cog} title={vm.total ? 'Nada encontrado' : materials ? 'Nenhum material cadastrado' : 'Nenhum equipamento cadastrado'}
-                action={!vm.total && <ButtonLink to={materials ? '/estoque/materiais/novo' : '/estoque/equipamentos/novo'} icon={Plus}>{materials ? 'Cadastrar material' : 'Cadastrar equipamento'}</ButtonLink>}/>
+            : !vm.total ? <EmptyState icon={materials ? Package : Cog} title={materials ? 'Nenhum material cadastrado' : 'Nenhum equipamento cadastrado'}
+                action={vm.canCreate && <ButtonLink to={materials ? '/estoque/materiais/novo' : '/estoque/equipamentos/novo'} icon={Plus}>{materials ? 'Cadastrar material' : 'Cadastrar equipamento'}</ButtonLink>}/>
             : <Paginated pager={vm.pager} noun={materials ? 'materiais' : 'equipamentos'}><div className={styles.items}>
-                <ListHeader className={styles.itemHead} columns={materials
+                <ListHeader className={styles.itemHead} filters={vm.columns.controls} columns={materials
                     ? ['', 'Material', { label: 'Em estoque', end: true }, 'Situação', '']
                     : ['', 'Equipamento', 'Uso', { label: 'Custo por uso', end: true }, '']}/>
+                {!vm.items.length && <EmptyState icon={Search} title="Nada encontrado"
+                    action={vm.columns.active ? <Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>
+                        : <Button variant="secondary" onClick={() => vm.setTerm('')}>Limpar a busca</Button>}/>}
                 <ul className={styles.itemList}>
                     {materials ? vm.items.map(item => {
-                        const [tone, label] = levelBadge[stockLevel(item)];
+                        const level = stockLevel(item);
                         return <li key={item.id}><Link to={`/estoque/materiais/${item.id}`} className={styles.item}>
                             <span className={styles.icon}><Package aria-hidden="true"/></span>
                             <span className={styles.text}><b>{item.name}</b><small>{brl(item.unitCost)} por {item.unit.toLowerCase()}{!item.active && ' · inativo'}</small></span>
                             <span className={styles.stock}><span className="sr-only">Em estoque: </span><b>{numberLabel(item.currentStock)}</b><small>{item.unit.toLowerCase()} · mín. {numberLabel(item.minimumStock)}</small></span>
-                            <span><Badge tone={tone}>{label}</Badge></span>
+                            <span><Badge tone={levelTones[level]}>{stockLevelLabels[level]}</Badge></span>
                             <ChevronRight aria-hidden="true" className={styles.chevron}/>
                         </Link></li>;
-                    }) : vm.items.map(item => <li key={item.id}><Link to={`/estoque/equipamentos/${item.id}/editar`} className={styles.item}>
+                    }) : vm.items.map(item => <li key={item.id}><EquipmentRow to={vm.canEdit ? `/estoque/equipamentos/${item.id}/editar` : undefined} className={styles.item}>
                         <span className={styles.icon}><Cog aria-hidden="true"/></span>
                         <span className={styles.text}><b>{item.name}</b><small>{item.description || 'Sem descrição'}{!item.active && ' · inativo'}</small></span>
                         <span className={styles.usage}><span className={styles.usageBar}><i style={{ width: `${usagePercent(item)}%` }}/></span><small>{numberLabel(item.completedUses)} de {numberLabel(item.usefulLifeUses)} usos</small></span>
                         <span className={styles.stock}><b>{brl(item.costPerUse)}</b><small>por uso</small></span>
-                        <Pencil aria-hidden="true" className={styles.chevron}/>
-                    </Link></li>)}
+                        {vm.canEdit && <Pencil aria-hidden="true" className={styles.chevron}/>}
+                    </EquipmentRow></li>)}
                 </ul>
             </div></Paginated>}
     </>;
@@ -59,24 +63,30 @@ export function ProductDetailPage() {
     if (vm.loading || !vm.product)
         return <><PageHeader title="Material" back={{ to: '/estoque', label: 'Estoque' }}/><Skeleton rows={3} height={110}/></>;
     const { product } = vm;
-    const [tone, label] = levelBadge[stockLevel(product)];
+    const level = stockLevel(product);
+    const tone = levelTones[level];
+    const label = stockLevelLabels[level];
     const unit = product.unit.toLowerCase();
     return <>
-        <PageHeader title={product.name} back={{ to: '/estoque', label: 'Estoque' }} actions={<ButtonLink to={`/estoque/materiais/${product.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}/>
+        <PageHeader title={product.name} back={{ to: '/estoque', label: 'Estoque' }} actions={vm.canEdit && <ButtonLink to={`/estoque/materiais/${product.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}/>
         {!product.active && <div className={styles.notice}><Alert tone="info">Material inativo: não aceita movimentações até ser reativado.</Alert></div>}
         <div className={styles.stats}>
             <Stat icon={Package} tone={tone === 'success' ? 'success' : tone} label="Em estoque" value={`${numberLabel(product.currentStock)} ${unit}`} hint={label}/>
             <Stat icon={Scale} tone="info" label="Estoque mínimo" value={`${numberLabel(product.minimumStock)} ${unit}`}/>
             <Stat icon={PackagePlus} tone="primary" label="Custo unitário" value={brl(product.unitCost)} hint={`Total em estoque: ${brl(Number(product.unitCost) * Number(product.currentStock))}`}/>
         </div>
-        {product.active && <div className={styles.moveActions}>
+        {product.active && vm.canMove && <div className={styles.moveActions}>
             <Button icon={ArrowDownToLine} onClick={() => vm.open('ENTRADA')}>Registrar entrada</Button>
             <Button variant="secondary" icon={ArrowUpFromLine} onClick={() => vm.open('SAIDA')}>Registrar saída</Button>
             <Button variant="ghost" icon={Scale} onClick={() => vm.open('AJUSTE')}>Ajustar contagem</Button>
         </div>}
         <Card title="Movimentações">
-            {!vm.movements.length ? <p className={styles.muted}>Nenhuma movimentação ainda.</p>
-                : <Paginated pager={vm.pager} noun="movimentações"><ul className={styles.history}>
+            {!vm.totalMovements ? <p className={styles.muted}>Nenhuma movimentação ainda.</p>
+                : <Paginated pager={vm.pager} noun="movimentações">
+                    <ListHeader className={styles.historyHeader} columns={['', 'Movimentação', { label: 'Data', end: true }]} filters={vm.columns.controls}/>
+                    {!vm.movements.length ? <EmptyState title="Nenhuma movimentação encontrada"
+                        action={<Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>}/>
+                        : <ul className={styles.history}>
                     {vm.movements.map(item => {
                         const Icon = movementIcons[item.type] ?? Scale;
                         return <li key={item.id}>
@@ -85,7 +95,8 @@ export function ProductDetailPage() {
                             <span className={styles.when}>{new Date(item.occurredAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}<small>{brl(item.unitCostAtTime)} / {unit}</small></span>
                         </li>;
                     })}
-                </ul></Paginated>}
+                </ul>}
+                </Paginated>}
         </Card>
         <Panel open={Boolean(vm.movement)} onOpenChange={open => { if (!open) vm.close(); }} title={vm.movement ? vm.movementTypes[vm.movement.type].label : ''}
             footer={vm.movement && <Button size="lg" block busy={vm.busy} onClick={vm.submit}>Registrar {vm.movementTypes[vm.movement.type].label.toLowerCase()}</Button>}>
@@ -118,7 +129,7 @@ export function ProductFormPage() {
                 </Select>
             </Field>
             <Field label="Custo por unidade" optional error={vm.errors.unitCost}>{input('unitCost', { inputMode: 'decimal', placeholder: '0,00' })}</Field>
-            {!vm.editing && <Field label="Quantidade em estoque agora" optional error={vm.errors.initialStock} hint="Vira a primeira movimentação (ajuste).">{input('initialStock', { inputMode: 'decimal', placeholder: '0' })}</Field>}
+            {!vm.editing && vm.canMove && <Field label="Quantidade em estoque agora" optional error={vm.errors.initialStock} hint="Vira a primeira movimentação (ajuste).">{input('initialStock', { inputMode: 'decimal', placeholder: '0' })}</Field>}
             <Field label="Estoque mínimo" optional error={vm.errors.minimumStock} hint="Abaixo disso, o material aparece como reposição.">{input('minimumStock', { inputMode: 'decimal', placeholder: '0' })}</Field>
             <div className="full"><Checkbox label="Material ativo" checked={vm.form.active} onChange={event => vm.change('active', event.target.checked)}/></div>
         </FormGrid>}

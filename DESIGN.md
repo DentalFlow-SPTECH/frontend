@@ -20,7 +20,10 @@ colors:
   warning: "#7A5000"
   success: "#1D7A45"
   info: "#2F5E9E"
-  whatsapp: "#187A43"
+  whatsapp: "#32D878"
+  on-whatsapp: "#102A1A"
+  sidebar: "#164742"
+  on-sidebar: "#F5FBF8"
   chart-in: "#2E9D67"
   chart-out: "#E0603C"
 typography:
@@ -82,6 +85,8 @@ components:
 - Situações da consulta têm cores próprias em `src/style/tokens.css` e sempre forma, ícone e texto juntos.
 - Dinheiro em gráficos: `chart-in` verde para o que entrou, `chart-out` coral para o que saiu.
 - A conta pode selecionar Claro, Escuro ou Alto contraste. Escuro usa superfícies neutras e verdes claros. Alto contraste usa superfícies pretas, texto branco e amarelo para ações. Os três temas usam os mesmos nomes semânticos de cores.
+- No tema claro, a sidebar aprovada usa verde-petróleo `#164742`, controles `#20564E` e texto `#F5FBF8`. O item atual usa menta `#CBEDE2` com texto `#123D36`. No Escuro e no Alto contraste, a sidebar usa os tokens desses temas.
+- O WhatsApp usa preenchimento `#32D878` com texto `#102A1A` e hover `#55E695`. Na lista, os pares texto/fundo são `#126034`/`#DDF5E6`, `#70F4A4`/`#244A36` e `#A4FFBB`/`#222C20` em Claro, Escuro e Alto contraste, respectivamente. No Alto contraste, o botão cheio usa `#A4FFBB`, com hover `#C4FFD3`.
 - `border-control` usa `#85817A`. Texto de exemplo usa `muted` sobre campos, com rótulo visível e foco em `focus`.
 
 ## Typography
@@ -103,6 +108,10 @@ Raios de 10, 14, 20 e 24px e pílula de 999px para chips, situações e botões 
 ## Components
 
 Componentes em `src/component/ui/`. Botões, chips e controles de período têm no mínimo 44 px de altura. Contraste de foco usa contorno com afastamento. Tipografia em rem.
+
+Nos cabeçalhos de listas com filtro por coluna, o funil abre a ordenação e a seleção de valores. No celular, esses controles aparecem acima dos registros em uma faixa que quebra linha.
+
+As confirmações de descarte abrem com foco em Continuar editando. Avisos breves usam as cores semânticas de sucesso, erro e informação e desaparecem em 5 ou 6,5 segundos. O aviso fica no canto inferior direito em desktop e abaixo do cabeçalho em celular. A Agenda atualiza o aviso da mesma consulta quando a situação muda novamente.
 
 ## Do's and Don'ts
 

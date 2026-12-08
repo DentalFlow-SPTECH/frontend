@@ -15,8 +15,8 @@
 .soft:hover { background: color-mix(in srgb, var(--primary) 12%, var(--primary-soft)); }
 .danger { background: var(--card); border-color: var(--border); color: var(--destructive); }
 .danger:hover { background: var(--destructive-soft); border-color: #F1C9C9; }
-.whatsapp { background: var(--whatsapp); color: #fff; }
-.whatsapp:hover { background: #136437; }
+.whatsapp { background: var(--whatsapp-fill); color: var(--whatsapp-foreground); }
+@media (hover: hover) and (pointer: fine) { .whatsapp:hover { background: var(--whatsapp-hover); } }
 .dark { background: var(--inverse-surface); color: var(--inverse-foreground); border-color: var(--border); }
 .dark:hover { background: #0F171A; }
 .button:disabled, .iconButton:disabled { opacity: .55; }

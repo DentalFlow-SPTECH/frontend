@@ -3,6 +3,7 @@ import { Link, useNavigationType } from 'react-router-dom';
 import { ArrowLeft, Check, CheckCheck, CircleAlert, Clock, Info, LoaderCircle, OctagonAlert, RotateCw, Stethoscope, TriangleAlert, UserX, X } from 'lucide-react';
 import { appointmentStatus } from '../appointment_status.js';
 import { initials } from '../format.js';
+import { ColumnFilter } from './column_filter.jsx';
 import styles from './display.module.css';
 
 const tones = [['#FCE3D6', '#8E3A19'], ['#DDF0E6', '#1D6B45'], ['#E3E8FB', '#3446A3'], ['#F7E3EF', '#8E2F6B'], ['#FFEFC4', '#6E4B00'], ['#DDEDF6', '#245D7E']];
@@ -98,11 +99,14 @@ export function PageHeader({ title, subtitle, back, actions, children }) {
 
 // Rótulos das colunas de uma lista em grade. `className` traz o mesmo grid das linhas.
 // É só visual: as células levam o rótulo em texto oculto para os leitores de tela.
-export function ListHeader({ columns, className = '' }) {
-    return <div className={`${styles.listHeader} ${className}`} aria-hidden="true">
+export function ListHeader({ columns, className = '', filters }) {
+    return <div className={`${styles.listHeader} ${filters ? styles.filterable : ''} ${className}`} aria-hidden={filters ? undefined : true}>
         {columns.map((column, index) => {
             const { label, end } = typeof column === 'string' ? { label: column } : column;
-            return <span key={index} className={end ? styles.listHeaderEnd : undefined}>{label}</span>;
+            const filter = filters?.[label];
+            return filter
+                ? <div key={label} data-column-filter className={end ? styles.listHeaderEnd : undefined}><ColumnFilter column={filter}/></div>
+                : <span key={index} className={end ? styles.listHeaderEnd : undefined} aria-hidden={filters ? true : undefined}>{label}</span>;
         })}
     </div>;
 }

@@ -18,6 +18,8 @@ export function createAuthRepository({ api, session, lookups }) {
         updatePreferences: values => api.auth.updatePreferences(values),
         // Encerra na hora no navegador e avisa a API para revogar o cookie (sem esperar a resposta).
         signOut() {
+            if (!session.getSnapshot().user)
+                return;
             lookups.invalidate();
             session.end('', 'signed_out');
             api.auth.logout().catch(() => {});

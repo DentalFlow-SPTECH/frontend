@@ -21,7 +21,6 @@
 .nextClock { font-size: 1.75rem; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; }
 .nextActions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .nextPrimary { background: #8EE3D6 !important; color: var(--inverse-surface) !important; }
-.nextSecondary { background: rgba(255, 255, 255, .1) !important; color: #fff !important; }
 .nextCompact { padding: 8px 12px; gap: 4px 12px; border-radius: 16px; }
 .nextCompact .nextClock { font-size: 1.375rem; }
 .nextCompact .nextMain { padding: 2px 0; gap: 12px; }

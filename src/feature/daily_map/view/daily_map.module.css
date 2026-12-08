@@ -7,8 +7,11 @@
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .notice { margin-bottom: 16px; }
 .muted { color: var(--muted-foreground); }
-.maps { list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; }
-.mapRow { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 14px; color: var(--foreground); text-decoration: none; }
+.mapList { --map-columns: 72px minmax(0, 1fr) minmax(90px, max-content) 96px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 6px; }
+.maps { list-style: none; }
+.mapHeader, .mapRow { grid-template-columns: var(--map-columns); }
+.mapRow { display: grid; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 14px; color: var(--foreground); text-decoration: none; }
+.mapRow > :last-child { justify-self: start; }
 .mapRow:hover { background: var(--card-soft); }
 .dateBox { width: 56px; height: 56px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .dateBox small { font-size: 0.78125rem; font-weight: 700; } .dateBox b { font-size: 1.25rem; line-height: 1; }

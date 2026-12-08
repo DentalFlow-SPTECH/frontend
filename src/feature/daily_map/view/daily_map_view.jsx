@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowDownLeft, ArrowUpRight, CheckCheck, ChevronLeft, ChevronRight, ClipboardList, Lock, Pencil, Plus, Receipt, Trash2, Users, Wallet } from 'lucide-react';
-import { Alert, Badge, Button, ButtonLink, Card, Checkbox, Combobox, ConfirmDialog, EmptyState, ErrorState, Field, FormGrid, IconButton, Input, Page, PageHeader, Select, Skeleton, Stat, Textarea } from '../../../component/ui/index.js';
+import { Alert, Badge, Button, ButtonLink, Card, Checkbox, Combobox, ConfirmDialog, EmptyState, ErrorState, Field, FormGrid, IconButton, Input, ListHeader, Page, PageHeader, Paginated, Select, Skeleton, Stat, Textarea, UnsavedChangesDialog } from '../../../component/ui/index.js';
 import { brl, dateLong, dayOfMonth, weekdayShort } from '../../../component/format.js';
 import { counters, discounts, paymentCodes, paymentLabels, visitTypes } from '../model/daily_map_model.js';
 import { useDailyMapDetailViewModel, useDailyMapFormViewModel, useDailyMapListViewModel } from '../view_model/use_daily_map_view_models.js';
@@ -18,9 +18,9 @@ export function DailyMapListPage() {
                     <span>{vm.periodLabel}</span>
                     <Button icon={ChevronRight} size="sm" variant="secondary" onClick={vm.next} disabled={!vm.canGoNext}>Próximo mês</Button>
                 </div>
-                <ButtonLink to={vm.todayLink} icon={vm.todayDone ? ClipboardList : Plus}>{vm.todayDone ? 'Abrir mapa de hoje' : 'Lançar mapa de hoje'}</ButtonLink>
+                {(vm.todayDone || vm.canCreate) && <ButtonLink to={vm.todayLink} icon={vm.todayDone ? ClipboardList : Plus}>{vm.todayDone ? 'Abrir mapa de hoje' : 'Lançar mapa de hoje'}</ButtonLink>}
             </>}/>
-        {vm.error && !vm.maps.length ? <ErrorState error={vm.error} onRetry={vm.reload}/>
+        {vm.error && !vm.total ? <ErrorState error={vm.error} onRetry={vm.reload}/>
             : vm.loading ? <Skeleton rows={4}/>
             : <>
                 <div className={styles.stats}>
@@ -29,15 +29,22 @@ export function DailyMapListPage() {
                     <Stat icon={Wallet} highlight label="Saldo" value={brl(vm.totals.balance)}/>
                     <Stat icon={Users} tone="info" label="Pacientes" value={vm.totals.patients}/>
                 </div>
-                {!vm.maps.length ? <EmptyState icon={ClipboardList} title="Nenhum mapa lançado neste mês" action={<ButtonLink to={vm.todayLink} icon={Plus}>Lançar mapa de hoje</ButtonLink>}>Cada mapa reúne os atendimentos, os valores recebidos, os vales e as despesas do dia.</EmptyState>
-                    : <ul className={styles.maps}>
-                        {vm.maps.map(map => <li key={map.id}><Link to={`/mapa/${map.id}`} className={styles.mapRow}>
-                            <span className={styles.dateBox}><small>{weekdayShort(map.date)}</small><b>{dayOfMonth(map.date)}</b></span>
-                            <span className={styles.mapText}><b>{map.patientCount} {map.patientCount === 1 ? 'paciente' : 'pacientes'}</b><small>Entradas {brl(map.generalGross)}</small></span>
-                            <span className={styles.mapValue}><b>{brl(map.finalBalance)}</b><small>saldo</small></span>
-                            {statusBadge(map.status)}
-                        </Link></li>)}
-                    </ul>}
+                {!vm.total ? <EmptyState icon={ClipboardList} title="Nenhum mapa lançado neste mês" action={vm.canCreate && <ButtonLink to={vm.todayLink} icon={Plus}>Lançar mapa de hoje</ButtonLink>}>Cada mapa reúne os atendimentos, os valores recebidos, os vales e as despesas do dia.</EmptyState>
+                    : <Paginated pager={vm.columns.pager} noun="mapas"><div className={styles.mapList}>
+                        <ListHeader className={styles.mapHeader} columns={['Data', 'Pacientes', { label: 'Saldo', end: true }, 'Situação']} filters={vm.columns.controls}/>
+                        {!vm.maps.length ? <EmptyState icon={ClipboardList} title="Nenhum mapa encontrado"
+                            action={<Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>}/>
+                            : <ul className={styles.maps}>
+                                {vm.maps.map(map => <li key={map.id}><Link to={`/mapa/${map.id}`} className={styles.mapRow}>
+                                    <span className={styles.dateBox}>
+                                        <span className="sr-only">{dateLong(map.date)}</span><small aria-hidden="true">{weekdayShort(map.date)}</small><b aria-hidden="true">{dayOfMonth(map.date)}</b>
+                                    </span>
+                                    <span className={styles.mapText}><b>{map.patientCount} {map.patientCount === 1 ? 'paciente' : 'pacientes'}</b><small>Entradas {brl(map.generalGross)}</small></span>
+                                    <span className={styles.mapValue}><b>{brl(map.finalBalance)}</b><small>saldo</small></span>
+                                    {statusBadge(map.status)}
+                                </Link></li>)}
+                            </ul>}
+                    </div></Paginated>}
             </>}
     </>;
 }
@@ -52,11 +59,11 @@ export function DailyMapDetailPage() {
     const { map } = vm;
     return <>
         <PageHeader title={vm.title} back={back} subtitle={map.status === 'FECHADO' ? `Conferido${map.closedAt ? ` em ${new Date(map.closedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}` : 'Ainda aberto para ajustes'}
-            actions={vm.open && <>
-                <ButtonLink to={`/mapa/${map.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>
-                <Button icon={Lock} onClick={() => vm.setConfirming(true)} disabled={!vm.ready}>Fechar mapa</Button>
+            actions={vm.open && (vm.canEdit || vm.canClose) && <>
+                {vm.canEdit && <ButtonLink to={`/mapa/${map.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}
+                {vm.canClose && <Button icon={Lock} onClick={() => vm.setConfirming(true)} disabled={!vm.ready}>Fechar mapa</Button>}
             </>}/>
-        {vm.open && !vm.ready && <div className={styles.notice}><Alert tone="info" title="Para fechar, confira todos os atendimentos e vales">Use “Editar” e marque cada linha como conferida.</Alert></div>}
+        {vm.open && !vm.ready && (vm.canEdit || vm.canClose) && <div className={styles.notice}><Alert tone="info" title="O mapa precisa ser conferido antes do fechamento">{vm.canEdit && 'Use “Editar” e marque cada linha como conferida.'}</Alert></div>}
         <div className={styles.stats}>
             <Stat icon={ArrowDownLeft} tone="success" label="Entradas" value={brl(map.generalGross)} hint={`Clínico ${brl(map.clinicalTotal)} · Prótese ${brl(map.prosthesisTotal)}`}/>
             <Stat icon={Receipt} tone="warning" label="Descontos e vales" value={brl(map.totalDiscounts)}/>
@@ -100,6 +107,7 @@ export function DailyMapFormPage() {
     const err = (list, index, field) => errors[`${list}.${index}.${field}`];
     return <Page width="wide">
         <PageHeader title={title} subtitle={dateLong(vm.date)} back={{ to: vm.backLink, label: 'Voltar' }}/>
+        <UnsavedChangesDialog confirmation={vm.confirmation}/>
         <form className={styles.form} noValidate onSubmit={event => { event.preventDefault(); vm.submit(); }}>
             {vm.failure && <Alert tone="danger">{vm.failure}</Alert>}
             {!vm.editing && vm.suggested > 0 && <Alert tone="info">Trouxemos {vm.suggested} {vm.suggested === 1 ? 'consulta' : 'consultas'} da sua agenda neste dia, com o valor do procedimento. Ajuste o que for preciso.</Alert>}

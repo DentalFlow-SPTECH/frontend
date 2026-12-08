@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { X } from 'lucide-react';
+import { useRef } from 'react';
+import { CircleHelp, TriangleAlert, X } from 'lucide-react';
 import { Button } from './button.jsx';
 import styles from './overlay.module.css';
 
@@ -28,21 +29,41 @@ export function Panel({ open, onOpenChange, title, description, children, footer
     </Dialog.Root>;
 }
 
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, tone = 'danger', busy, onConfirm, children }) {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel = 'Voltar', tone = 'danger', busy, onConfirm, children }) {
+    const cancel = useRef(null);
+    const previousFocus = useRef(null);
+    const Icon = tone === 'danger' ? TriangleAlert : CircleHelp;
     return <Dialog.Root open={open} onOpenChange={onOpenChange}>
         <Dialog.Portal>
             <Dialog.Overlay className={styles.overlay}/>
-            <Dialog.Content className={styles.dialog}>
+            <Dialog.Content className={styles.dialog} data-tone={tone}
+                onOpenAutoFocus={event => {
+                    previousFocus.current = document.activeElement;
+                    event.preventDefault();
+                    cancel.current?.focus();
+                }}
+                onCloseAutoFocus={event => {
+                    event.preventDefault();
+                    if (previousFocus.current?.isConnected)
+                        previousFocus.current.focus();
+                }}>
+                <span className={styles.dialogIcon}><Icon aria-hidden="true"/></span>
                 <Dialog.Title className={styles.dialogTitle}>{title}</Dialog.Title>
                 <Dialog.Description className={styles.dialogText}>{description}</Dialog.Description>
                 {children}
                 <div className={styles.dialogActions}>
-                    <Dialog.Close asChild><Button variant="secondary">Voltar</Button></Dialog.Close>
-                    <Button variant={tone === 'danger' ? 'dark' : 'primary'} busy={busy} onClick={onConfirm}>{confirmLabel}</Button>
+                    <Dialog.Close asChild><Button ref={cancel} variant="secondary">{cancelLabel}</Button></Dialog.Close>
+                    <Button variant={tone === 'danger' ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>{confirmLabel}</Button>
                 </div>
             </Dialog.Content>
         </Dialog.Portal>
     </Dialog.Root>;
+}
+
+export function UnsavedChangesDialog({ confirmation }) {
+    return <ConfirmDialog open={Boolean(confirmation)} onOpenChange={open => { if (!open) confirmation?.stay(); }}
+        title="Descartar alterações?" description="Você tem alterações que ainda não foram salvas. Se sair agora, elas serão perdidas."
+        cancelLabel="Continuar editando" confirmLabel="Descartar e sair" onConfirm={confirmation?.discard}/>;
 }
 
 export function DropdownMenu({ trigger, items, align = 'end' }) {

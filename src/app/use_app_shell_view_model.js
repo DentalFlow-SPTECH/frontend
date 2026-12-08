@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, CalendarDays, ChartColumn, ClipboardList, Package, Sun, Users } from 'lucide-react';
 import { useAuth, useRepository } from './app_provider.jsx';
-import { isDentist, roleLabel } from '../feature/auth/model/auth_model.js';
+import { roleLabel } from '../feature/auth/model/auth_model.js';
+import { can, permissions } from '../feature/auth/model/permissions.js';
 
-// Menu por persona (guia, seção 16): a recepção não vê Painel, Mapa do dia nem Estoque.
 const navigation = [
     { to: '/hoje', label: 'Hoje', icon: Sun, tab: true },
-    { to: '/agenda', label: 'Agenda', icon: CalendarDays, tab: true },
-    { to: '/pacientes', label: 'Pacientes', icon: Users, tab: true },
-    { to: '/painel', label: 'Painel', icon: ChartColumn, dentist: true, hint: 'Resultado do mês' },
-    { to: '/mapa', label: 'Mapa do dia', icon: ClipboardList, dentist: true, hint: 'Atendimentos, valores e fechamento' },
-    { to: '/estoque', label: 'Estoque', icon: Package, dentist: true, hint: 'Materiais e equipamentos' },
-    { to: '/clinica', label: 'Clínica', icon: Building2, hint: 'Dados, dentistas e procedimentos' },
+    { to: '/agenda', label: 'Agenda', icon: CalendarDays, tab: true, permission: permissions.agendaRead },
+    { to: '/pacientes', label: 'Pacientes', icon: Users, tab: true, permission: permissions.patientRead },
+    { to: '/painel', label: 'Painel', icon: ChartColumn, permission: permissions.dashboardRead, hint: 'Resultado do mês' },
+    { to: '/mapa', label: 'Mapa do dia', icon: ClipboardList, permission: permissions.mapRead, hint: 'Atendimentos, valores e fechamento' },
+    { to: '/estoque', label: 'Estoque', icon: Package, permission: permissions.inventoryRead, hint: 'Materiais e equipamentos' },
+    { to: '/clinica', label: 'Clínica', icon: Building2, permission: permissions.clinicRead, hint: 'Dados, dentistas e procedimentos' },
 ];
 
 export function useAppShellViewModel() {
@@ -20,7 +20,9 @@ export function useAppShellViewModel() {
     const repository = useRepository('auth');
     const navigate = useNavigate();
     const [moreOpen, setMoreOpen] = useState(false);
-    const items = navigation.filter(item => !item.dentist || isDentist(user));
+    const items = navigation.filter(item => !item.permission || can(user, item.permission));
+    if (can(user, permissions.manageUsers) && !can(user, permissions.clinicRead))
+        items.push({ to: '/clinica/usuarios', label: 'Acessos', icon: Users, hint: 'Usuários e permissões da clínica' });
     // Inatividade: cada toque ou tecla renova a sessão; após 30 min sem uso, o próximo toque
     // (ou a checagem periódica) encerra e a proteção de rota leva a Entrar com o aviso.
     useEffect(() => {
@@ -48,8 +50,7 @@ export function useAppShellViewModel() {
         setMoreOpen,
         signOut() {
             setMoreOpen(false);
-            repository.signOut();
-            navigate('/entrar', { replace: true });
+            navigate('/sair', { replace: true, state: { signOut: true } });
         },
     };
 }

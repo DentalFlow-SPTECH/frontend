@@ -9,13 +9,14 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5178 --strictPort",
     "lint": "eslint .",
-    "test:unit": "node --test test/unit/*.test.js",
+    "test:unit": "node --import ./test/unit/register_jsx.js --experimental-test-module-mocks --test test/unit/*.test.js",
     "build": "vite build",
     "build:pages": "vite build --base=/frontend/",
     "preview": "vite preview --host 127.0.0.1 --port 4178 --strictPort",
     "preview:pages": "vite preview --host 127.0.0.1 --port 4178 --strictPort --base=/frontend/",
     "test:e2e": "playwright test",
     "coverage": "node test/coverage/run.js",
+    "coverage:unit": "node test/coverage/run.js --unit-only",
     "check": "npm run lint && npm run test:unit && npm run build"
   },
   "dependencies": {

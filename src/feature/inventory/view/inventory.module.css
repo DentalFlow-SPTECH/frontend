@@ -25,6 +25,7 @@
 .moveActions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .muted { color: var(--muted-foreground); font-size: 0.9375rem; }
 .history { list-style: none; display: flex; flex-direction: column; }
+.historyHeader { grid-template-columns: 40px minmax(0, 1fr) auto; padding-inline: 0; margin-bottom: 12px; }
 .history li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); }
 .history li:first-child { border-top: 0; padding-top: 0; }
 .moveIcon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); }

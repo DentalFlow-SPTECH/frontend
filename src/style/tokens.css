@@ -7,10 +7,14 @@
   --muted: #EEE8DF; --muted-foreground: #5B676C;
   --border: #EAE3D9; --input: #85817A; --ring: #0D6E66;
   --primary: #0D6E66; --primary-hover: #0A5C55; --primary-foreground: #FFFFFF; --primary-soft: #E1F0EC;
+  --sidebar: #164742; --sidebar-control: #20564E; --sidebar-border: #508278; --sidebar-hover: #2A6058;
+  --sidebar-text: #F5FBF8; --sidebar-muted: #D1EAE2; --sidebar-primary: #AEEADB;
+  --sidebar-active: #CBEDE2; --sidebar-on-active: #123D36; --sidebar-marker: #0D6E66;
   --accent: #E8613C; --accent-text: #B9472A; --accent-soft: #FDE9E2;
   --destructive: #B23B3B; --destructive-soft: #FBE7E7;
   --warning: #7A5000; --warning-soft: #FFF1D2; --success: #1D7A45; --success-soft: #E2F3E8; --info: #2F5E9E; --info-soft: #E5EDF8;
-  --whatsapp: #187A43; --whatsapp-soft: #E3F4EA;
+  --whatsapp: #126034; --whatsapp-soft: #DDF5E6;
+  --whatsapp-fill: #32D878; --whatsapp-hover: #55E695; --whatsapp-foreground: #102A1A;
   --inverse-surface: #1B2529; --inverse-foreground: #FFFFFF; --inverse-muted: #C9D2D5;
   --libras-bg: #064DA5; --libras-fg: #FFFFFF; --libras-border: #9BB8DD;
   --on-accent: #FFFFFF;
@@ -41,7 +45,7 @@
   --accent: #FFAA8C; --accent-text: #FFAA8C; --accent-soft: #4F342E; --on-accent: #241510;
   --destructive: #FFAEAA; --destructive-soft: #502B2C;
   --warning: #FBE099; --warning-soft: #494025; --success: #B3EBC7; --success-soft: #29483A;
-  --info: #C3DBFF; --info-soft: #293C54; --whatsapp: #187A43; --whatsapp-soft: #244A36;
+  --info: #C3DBFF; --info-soft: #293C54; --whatsapp: #70F4A4; --whatsapp-soft: #244A36;
   --chart-in: #8CE8BD; --chart-out: #FFA58F;
   --status-agendado-fg: #FFE197; --status-agendado-bg: #30362D; --status-agendado-bar: #F0CB64;
   --status-confirmado-fg: #BAF4D0; --status-confirmado-bg: #29493B; --status-confirmado-bar: #87DCAB;
@@ -59,7 +63,8 @@
   --accent: #FFD2A5; --accent-text: #FFD2A5; --accent-soft: #34271C; --on-accent: #0B0B0B;
   --destructive: #FFC2BF; --destructive-soft: #392525;
   --warning: #FFE477; --warning-soft: #292617; --success: #E0FFB8; --success-soft: #222C20;
-  --info: #D3E7FF; --info-soft: #1D2432; --whatsapp: #187A43; --whatsapp-soft: #222C20;
+  --info: #D3E7FF; --info-soft: #1D2432; --whatsapp: #A4FFBB; --whatsapp-soft: #222C20;
+  --whatsapp-fill: #A4FFBB; --whatsapp-hover: #C4FFD3;
   --chart-in: #E0FFB8; --chart-out: #FFD2A5;
   --status-agendado-fg: #FFE477; --status-agendado-bg: #292617; --status-agendado-bar: #FFE477;
   --status-confirmado-fg: #E0FFB8; --status-confirmado-bg: #20291D; --status-confirmado-bar: #E0FFB8;
@@ -68,6 +73,11 @@
   --status-cancelado-fg: #FFC2BF; --status-cancelado-bg: #392525; --status-cancelado-bar: #FFC2BF;
   --status-faltou-fg: #FFD2A5; --status-faltou-bg: #34271C; --status-faltou-bar: #FFD2A5;
   --hatch: repeating-linear-gradient(135deg, rgb(0 0 0 / 30%) 0 6px, transparent 6px 12px);
+}
+:root:is([data-account-theme="DARK"], [data-account-theme="CONTRAST"]) {
+  --sidebar: var(--card); --sidebar-control: var(--card-soft); --sidebar-border: var(--border); --sidebar-hover: var(--muted);
+  --sidebar-text: var(--foreground); --sidebar-muted: var(--muted-foreground); --sidebar-primary: var(--primary);
+  --sidebar-active: var(--primary-soft); --sidebar-on-active: var(--primary); --sidebar-marker: var(--primary);
 }
 @media (min-width: 1100px) { :root { --topbar: 0px; --tabbar: 0px; } }
 @media (max-width: 767px) { :root { --page-x: 16px; } }

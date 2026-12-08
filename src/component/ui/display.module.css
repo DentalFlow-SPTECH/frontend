@@ -75,6 +75,12 @@
 .listHeader > span { min-width: 0; white-space: nowrap; }
 .listHeaderEnd { text-align: right; }
 @media (max-width: 767px) { .listHeader { display: none; } }
+.filterable { align-items: center; }
+.filterable > [data-column-filter] { min-width: 0; }
+@media (max-width: 52rem) {
+  .listHeader.filterable { display: flex; flex-wrap: wrap; gap: 4px; }
+  .listHeader.filterable > [aria-hidden="true"] { display: none; }
+}
 
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); min-width: 0; }
 .cardPadded { padding: 20px 22px; }

@@ -1,7 +1,8 @@
 import { lazy } from 'react';
 import { createHashRouter, Navigate } from 'react-router-dom';
-import { AppShell, NotFoundPage, RequireAuth, RequireDentist, RouteErrorPage, ScreenErrorPage } from './app_shell.jsx';
+import { AppShell, NotFoundPage, RequireAuth, RequirePermission, RouteErrorPage, ScreenErrorPage, SignOutPage } from './app_shell.jsx';
 import { LoginPage } from '../feature/auth/view/login_view.jsx';
+import { permissions } from '../feature/auth/model/permissions.js';
 
 const clinic = () => import('../feature/clinic/view/clinic_view.jsx');
 const patients = () => import('../feature/patient/view/patient_view.jsx');
@@ -9,14 +10,15 @@ const inventory = () => import('../feature/inventory/view/inventory_view.jsx');
 const dailyMap = () => import('../feature/daily_map/view/daily_map_view.jsx');
 const appointment = () => import('../feature/agenda/view/appointment_form_view.jsx');
 
-function screen(path, load, name, dentistOnly = false) {
+function screen(path, load, name, permission) {
     const Screen = lazy(() => load().then(module => ({ default: module[name] })));
-    return { path, element: dentistOnly ? <RequireDentist><Screen/></RequireDentist> : <Screen/> };
+    return { path, element: permission ? <RequirePermission permission={permission}><Screen/></RequirePermission> : <Screen/> };
 }
 
 // Rotas em hash para a hospedagem estática. O shell faz a transição enquanto o módulo da tela carrega.
 export const router = createHashRouter([
     { path: 'entrar', element: <LoginPage/>, errorElement: <RouteErrorPage/> },
+    { path: 'sair', element: <SignOutPage/>, errorElement: <RouteErrorPage/> },
     {
         element: <RequireAuth><AppShell/></RequireAuth>,
         errorElement: <RouteErrorPage/>,
@@ -25,37 +27,38 @@ export const router = createHashRouter([
             children: [
                 { index: true, element: <Navigate to="/hoje" replace/> },
                 screen('hoje', () => import('../feature/agenda/view/today_view.jsx'), 'TodayPage'),
-                screen('agenda', () => import('../feature/agenda/view/agenda_view.jsx'), 'AgendaPage'),
-                screen('agenda/nova', appointment, 'AppointmentFormPage'),
-                screen('agenda/:id/editar', appointment, 'AppointmentFormPage'),
-                screen('pacientes', patients, 'PatientListPage'),
-                screen('pacientes/novo', patients, 'PatientFormPage'),
-                screen('pacientes/:id', patients, 'PatientDetailPage'),
-                screen('pacientes/:id/editar', patients, 'PatientFormPage'),
-                screen('clinica', clinic, 'ClinicPage'),
-                screen('clinica/editar', clinic, 'ClinicFormPage', true),
-                screen('clinica/dentistas', clinic, 'DentistListPage'),
-                screen('clinica/dentistas/novo', clinic, 'DentistFormPage', true),
-                screen('clinica/dentistas/:id/editar', clinic, 'DentistFormPage', true),
-                screen('clinica/procedimentos', clinic, 'ProcedureListPage'),
-                screen('clinica/procedimentos/novo', clinic, 'ProcedureFormPage', true),
-                screen('clinica/procedimentos/:id/editar', clinic, 'ProcedureFormPage', true),
-                screen('clinica/usuarios', () => import('../feature/clinic/view/user_list_view.jsx'), 'UserListPage', true),
-                screen('clinica/usuarios/novo', clinic, 'UserFormPage', true),
-                screen('clinica/usuarios/:id/editar', clinic, 'UserFormPage', true),
+                screen('agenda', () => import('../feature/agenda/view/agenda_view.jsx'), 'AgendaPage', permissions.agendaRead),
+                screen('agenda/nova', appointment, 'AppointmentFormPage', permissions.appointmentCreate),
+                screen('agenda/:id/editar', appointment, 'AppointmentFormPage', permissions.appointmentEdit),
+                screen('pacientes', patients, 'PatientListPage', permissions.patientRead),
+                screen('pacientes/novo', patients, 'PatientFormPage', permissions.patientCreate),
+                screen('pacientes/:id', patients, 'PatientDetailPage', permissions.patientRead),
+                screen('pacientes/:id/editar', patients, 'PatientFormPage', permissions.patientEdit),
+                screen('clinica', clinic, 'ClinicPage', permissions.clinicRead),
+                screen('clinica/editar', clinic, 'ClinicFormPage', permissions.clinicEdit),
+                screen('clinica/dentistas', clinic, 'DentistListPage', permissions.clinicRead),
+                screen('clinica/dentistas/novo', clinic, 'DentistFormPage', permissions.dentistCreate),
+                screen('clinica/dentistas/:id/editar', clinic, 'DentistFormPage', permissions.dentistEdit),
+                screen('clinica/procedimentos', clinic, 'ProcedureListPage', permissions.clinicRead),
+                screen('clinica/procedimentos/novo', clinic, 'ProcedureFormPage', permissions.procedureCreate),
+                screen('clinica/procedimentos/:id/editar', clinic, 'ProcedureFormPage', permissions.procedureEdit),
+                screen('clinica/usuarios', () => import('../feature/clinic/view/user_list_view.jsx'), 'UserListPage', permissions.manageUsers),
+                screen('clinica/usuarios/novo', clinic, 'UserFormPage', permissions.manageUsers),
+                screen('clinica/usuarios/:id/editar', clinic, 'UserFormPage', permissions.manageUsers),
+                screen('clinica/usuarios/:id/permissoes', () => import('../feature/clinic/view/user_permissions_view.jsx'), 'UserPermissionsPage', permissions.manageUsers),
                 screen('minha-conta/configuracoes', () => import('../feature/account/view/account_settings.jsx'), 'AccountSettingsPage'),
                 screen('minha-conta/senha', () => import('../feature/auth/view/password_view.jsx'), 'PasswordPage'),
-                screen('painel', () => import('../feature/dashboard/view/dashboard_view.jsx'), 'DashboardPage', true),
-                screen('mapa', dailyMap, 'DailyMapListPage', true),
-                screen('mapa/novo', dailyMap, 'DailyMapFormPage', true),
-                screen('mapa/:id', dailyMap, 'DailyMapDetailPage', true),
-                screen('mapa/:id/editar', dailyMap, 'DailyMapFormPage', true),
-                screen('estoque', inventory, 'InventoryPage', true),
-                screen('estoque/materiais/novo', inventory, 'ProductFormPage', true),
-                screen('estoque/materiais/:id', inventory, 'ProductDetailPage', true),
-                screen('estoque/materiais/:id/editar', inventory, 'ProductFormPage', true),
-                screen('estoque/equipamentos/novo', inventory, 'EquipmentFormPage', true),
-                screen('estoque/equipamentos/:id/editar', inventory, 'EquipmentFormPage', true),
+                screen('painel', () => import('../feature/dashboard/view/dashboard_view.jsx'), 'DashboardPage', permissions.dashboardRead),
+                screen('mapa', dailyMap, 'DailyMapListPage', permissions.mapRead),
+                screen('mapa/novo', dailyMap, 'DailyMapFormPage', permissions.mapCreate),
+                screen('mapa/:id', dailyMap, 'DailyMapDetailPage', permissions.mapRead),
+                screen('mapa/:id/editar', dailyMap, 'DailyMapFormPage', permissions.mapEdit),
+                screen('estoque', inventory, 'InventoryPage', permissions.inventoryRead),
+                screen('estoque/materiais/novo', inventory, 'ProductFormPage', permissions.inventoryCreate),
+                screen('estoque/materiais/:id', inventory, 'ProductDetailPage', permissions.inventoryRead),
+                screen('estoque/materiais/:id/editar', inventory, 'ProductFormPage', permissions.inventoryEdit),
+                screen('estoque/equipamentos/novo', inventory, 'EquipmentFormPage', permissions.inventoryCreate),
+                screen('estoque/equipamentos/:id/editar', inventory, 'EquipmentFormPage', permissions.inventoryEdit),
                 { path: '*', element: <NotFoundPage/> },
             ],
         }],

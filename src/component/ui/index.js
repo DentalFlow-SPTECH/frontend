@@ -7,5 +7,5 @@ export { FormPage } from './form_page.jsx';
 export { Paginated } from './pagination.jsx';
 export { Combobox } from './combobox.jsx';
 export { AddressFields } from './address_fields.jsx';
-export { Panel, ConfirmDialog, DropdownMenu } from './overlay.jsx';
-export { ToastProvider, useToast } from './toast.jsx';
+export { Panel, ConfirmDialog, DropdownMenu, UnsavedChangesDialog } from './overlay.jsx';
+export { ToastProvider, useClearToastGroup, useToast } from './toast.jsx';

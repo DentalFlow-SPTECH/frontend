@@ -18,18 +18,19 @@ export function AgendaPage() {
                     <Button icon={ChevronRight} size="sm" variant="secondary" onClick={() => vm.shift(1)}>Próximo período</Button>
                 </div>
                 <Segmented label="Visão da agenda" options={vm.viewOptions} value={vm.view} onChange={vm.setView}/>
-                <ButtonLink to={vm.newLink} icon={Plus}>Agendar consulta</ButtonLink>
+                {vm.actions.canCreate && <ButtonLink to={vm.newLink} icon={Plus}>Agendar consulta</ButtonLink>}
             </>}/>
         <div className={styles.filters}>
             <Chips label="Filtrar por dentista" options={vm.dentistOptions} value={vm.dentistId} onChange={vm.setDentist} wrap/>
             <Legend/>
         </div>
-        {vm.next && <NextBanner compact={!vm.wide} item={vm.next} label={vm.nextLabel} busy={vm.actions.busy} onStart={() => vm.actions.change(vm.next, 'EM_ATENDIMENTO')} onOpen={() => vm.select(vm.next)}/>}
+        {vm.next && <NextBanner compact={!vm.wide} item={vm.next} label={vm.nextLabel} busy={vm.actions.busy}
+            onStart={vm.actions.allows('EM_ATENDIMENTO') ? () => vm.actions.change(vm.next, 'EM_ATENDIMENTO') : undefined} onOpen={() => vm.select(vm.next)}/>}
         {vm.error && !vm.columns.some(column => column.items.length) ? <ErrorState error={vm.error} onRetry={vm.reload}/>
             : vm.firstLoad ? <Skeleton rows={1} height={480}/>
             : vm.view === 'mes' ? <MonthView vm={vm}/>
             : <TimeGrid label={`Agenda: ${vm.title}`} columns={vm.columns} from={vm.hours.from} to={vm.hours.to} hourHeight={vm.wide ? 80 : 68} now={vm.now}
-                onSelect={vm.select} onCreate={vm.createAt} selectedId={vm.selected?.id} showDentist={!vm.dentistId && !vm.byDentist}/>}
+                onSelect={vm.select} onCreate={vm.actions.canCreate ? vm.createAt : undefined} selectedId={vm.selected?.id} showDentist={!vm.dentistId && !vm.byDentist}/>}
         <Panel open={Boolean(vm.selected)} onOpenChange={open => { if (!open) vm.select(null); }} title="Consulta">
             {vm.selected && <AppointmentDetail item={vm.selected} today={vm.today} actions={vm.actions}/>}
         </Panel>
@@ -53,8 +54,8 @@ export function NextBanner({ item, label, busy, onStart, onOpen, compact = false
             <span><b>{item.patientName}</b><small>{item.procedureName} · {item.dentistShort} · {item.duration} min</small></span>
         </button>
         {!compact && <div className={styles.nextActions}>
-            {item.status === 'CONFIRMADO' && <Button className={styles.nextPrimary} icon={Stethoscope} busy={busy === 'EM_ATENDIMENTO'} onClick={onStart}>Iniciar atendimento</Button>}
-            {whatsapp && <ExternalButton href={whatsapp} className={styles.nextSecondary} icon={MessageCircle}>WhatsApp</ExternalButton>}
+            {item.status === 'CONFIRMADO' && onStart && <Button className={styles.nextPrimary} icon={Stethoscope} busy={busy === 'EM_ATENDIMENTO'} onClick={onStart}>Iniciar atendimento</Button>}
+            {whatsapp && <ExternalButton href={whatsapp} variant="whatsapp" icon={MessageCircle}>WhatsApp</ExternalButton>}
         </div>}
     </section>;
 }

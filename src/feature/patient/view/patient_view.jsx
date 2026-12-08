@@ -11,20 +11,22 @@ export function PatientListPage() {
     const vm = usePatientListViewModel();
     return <>
         <PageHeader title="Pacientes" subtitle={vm.loading ? 'Carregando…' : `${vm.total} ${vm.total === 1 ? 'cadastrado' : 'cadastrados'}`}
-            actions={<ButtonLink to="/pacientes/novo" icon={UserPlus} className={styles.newDesktop}>Novo paciente</ButtonLink>}/>
+            actions={vm.canCreate && <ButtonLink to="/pacientes/novo" icon={UserPlus} className={styles.newDesktop}>Novo paciente</ButtonLink>}/>
         <div className={styles.search}>
             <label htmlFor="patient_search" className="sr-only">Buscar paciente</label>
             <Input id="patient_search" icon={Search} type="search" value={vm.term} onChange={event => vm.setTerm(event.target.value)} placeholder="Buscar pelo nome, CPF ou telefone" autoComplete="off"/>
         </div>
         {vm.error && !vm.total ? <ErrorState error={vm.error} onRetry={vm.reload}/>
             : vm.loading ? <Skeleton rows={8} height={60}/>
-            : !vm.total ? <EmptyState icon={Users} title="Nenhum paciente cadastrado" action={<ButtonLink to="/pacientes/novo" icon={UserPlus}>Cadastrar o primeiro paciente</ButtonLink>}>Os pacientes cadastrados aparecem aqui, em ordem alfabética.</EmptyState>
-            : !vm.count ? <EmptyState icon={Search} title="Ninguém encontrado" action={<Button variant="secondary" onClick={() => vm.setTerm('')}>Limpar a busca</Button>}>Confira a grafia ou busque pelo CPF ou telefone.</EmptyState>
+            : !vm.total ? <EmptyState icon={Users} title="Nenhum paciente cadastrado" action={vm.canCreate && <ButtonLink to="/pacientes/novo" icon={UserPlus}>Cadastrar o primeiro paciente</ButtonLink>}>Os pacientes cadastrados aparecem aqui, em ordem alfabética.</EmptyState>
             : <Paginated pager={vm.pager} noun="pacientes" className={styles.paged}><div className={styles.list}>
-                {vm.term && <p className={styles.count} role="status">{vm.count} {vm.count === 1 ? 'paciente encontrado' : 'pacientes encontrados'}</p>}
-                <ListHeader className={styles.head} columns={['', 'Paciente', 'Celular', 'CPF', '', 'WhatsApp']}/>
-                {vm.groups.map(group => <section key={group.letter} aria-label={`Letra ${group.letter}`}>
-                    <h2 className={styles.letter}>{group.letter}</h2>
+                {(vm.term || vm.columns.active) && <p className={styles.count} role="status">{vm.count} {vm.count === 1 ? 'paciente encontrado' : 'pacientes encontrados'}</p>}
+                <ListHeader className={styles.head} filters={vm.columns.controls} columns={['', 'Paciente', 'Celular', 'CPF', '', 'WhatsApp']}/>
+                {!vm.count && <EmptyState icon={Search} title="Ninguém encontrado" action={vm.columns.active
+                    ? <Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>
+                    : <Button variant="secondary" onClick={() => vm.setTerm('')}>Limpar a busca</Button>}/>}
+                {vm.groups.map(group => <section key={group.letter ?? 'ordered'} aria-label={group.letter ? `Letra ${group.letter}` : 'Pacientes encontrados'}>
+                    {group.letter && <h2 className={styles.letter}>{group.letter}</h2>}
                     <ul className={styles.rows}>
                         {group.items.map(patient => {
                             const whatsapp = whatsappLink(patient.phone);
@@ -42,7 +44,7 @@ export function PatientListPage() {
                     </ul>
                 </section>)}
             </div></Paginated>}
-        <ButtonLink to="/pacientes/novo" icon={UserPlus} className={styles.fab}>Novo paciente</ButtonLink>
+        {vm.canCreate && <ButtonLink to="/pacientes/novo" icon={UserPlus} className={styles.fab}>Novo paciente</ButtonLink>}
     </>;
 }
 
@@ -58,16 +60,16 @@ export function PatientDetailPage() {
     const tel = telLink(patient.phone);
     return <>
         <PageHeader title={patient.name} subtitle={vm.active ? 'Paciente ativo' : 'Paciente inativo'} back={{ to: '/pacientes', label: 'Pacientes' }}
-            actions={<div className={styles.recordActions}>
-                <ButtonLink to={`/pacientes/${patient.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>
-                <Button variant={vm.active ? 'danger' : 'secondary'} onClick={() => vm.showConfirm(true)}>{vm.active ? 'Inativar paciente' : 'Reativar paciente'}</Button>
+            actions={(vm.canEdit || vm.canChangeStatus) && <div className={styles.recordActions}>
+                {vm.canEdit && <ButtonLink to={`/pacientes/${patient.id}/editar`} variant="secondary" icon={Pencil}>Editar</ButtonLink>}
+                {vm.canChangeStatus && <Button variant={vm.active ? 'danger' : 'secondary'} onClick={() => vm.showConfirm(true)}>{vm.active ? 'Inativar paciente' : 'Reativar paciente'}</Button>}
             </div>}/>
         <div className={styles.detail}>
             <Card className={styles.profile}>
                 <Avatar name={patient.name} size="xl"/>
                 <div><p className={styles.profileName}>{patient.name}</p><p className={styles.muted}>{[age !== null && `${age} anos`, patient.neighborhood].filter(Boolean).join(' · ')}</p></div>
                 <div className={styles.profileActions}>
-                    {vm.active && <ButtonLink to={`/agenda/nova?paciente=${patient.id}`} icon={CalendarPlus}>Agendar consulta</ButtonLink>}
+                    {vm.active && vm.canSchedule && <ButtonLink to={`/agenda/nova?paciente=${patient.id}`} icon={CalendarPlus}>Agendar consulta</ButtonLink>}
                     {whatsapp && <ExternalButton href={whatsapp} variant="whatsapp" icon={MessageCircle}>WhatsApp</ExternalButton>}
                     {tel && <a href={tel} className={styles.callLink}><Phone aria-hidden="true"/>Ligar</a>}
                 </div>
@@ -96,7 +98,7 @@ function PatientHistory({ vm }) {
         <Card title="Histórico de consultas">
             {vm.visits.total ? <Paginated pager={vm.visits} noun="consultas"><ul className={styles.historyRows}>
                 {vm.visits.items.map(visit => <li key={visit.id}>
-                    <div><Link to={'/agenda?ver=dia&data=' + visit.scheduledAt.slice(0, 10) + '&consulta=' + visit.id}>{visit.procedure}</Link>
+                    <div>{vm.canSeeAgenda ? <Link to={'/agenda?ver=dia&data=' + visit.scheduledAt.slice(0, 10) + '&consulta=' + visit.id}>{visit.procedure}</Link> : <b>{visit.procedure}</b>}
                         <small>{dateShort(visit.scheduledAt)} · {timeOf(visit.scheduledAt)} · {visit.dentist}</small></div>
                     <StatusPill status={visit.status}/>
                 </li>)}

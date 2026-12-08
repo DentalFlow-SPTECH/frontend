@@ -36,7 +36,7 @@ test.describe('refatoração de usabilidade', () => {
         await expect(page.getByText('Mostrando 1–20 de 35 pacientes')).toBeVisible();
         if (!isMobile) {
             for (const column of ['Paciente', 'Celular', 'CPF'])
-                await expect(page.locator('[aria-hidden="true"]').getByText(column, { exact: true })).toBeVisible();
+                await expect(page.getByRole('button', { name: `Filtrar ${column}`, exact: true })).toHaveText(column);
             await expect(page.getByRole('link', { name: /^Ana Clara Mendes.*Celular: \(11\) 98888-0000.*CPF: 100\.111\.222-00/ })).toBeVisible();
         }
         await page.getByRole('button', { name: 'Próxima' }).click();

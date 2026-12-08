@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Building2, ChevronRight, Clock, Eye, EyeOff, IdCard, MapPin, Pencil, Phone, Plus, Search, ClipboardList, Stethoscope, UserCog } from 'lucide-react';
-import { AddressFields, Alert, Avatar, Badge, ButtonLink, Card, Combobox, DefinitionList, EmptyState, ErrorState, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
+import { AddressFields, Avatar, Badge, Button, ButtonLink, Card, Combobox, DefinitionList, EmptyState, ErrorState, Field, FormGrid, FormPage, Input, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
 import { brl, maskCnpj, maskPhone } from '../../../component/format.js';
 import { useCatalogViewModel, useClinicFormViewModel, useClinicHubViewModel, useDentistFormViewModel, useProcedureFormViewModel, useUserFormViewModel } from '../view_model/use_clinic_view_models.js';
 import styles from './clinic.module.css';
@@ -26,7 +26,7 @@ export function ClinicPage() {
             <nav className={styles.links} aria-label="Cadastros da clínica">
                 <HubLink to="/clinica/dentistas" icon={Stethoscope} title="Dentistas" detail={`${dentists.length} ${dentists.length === 1 ? 'cadastrado' : 'cadastrados'}`}/>
                 <HubLink to="/clinica/procedimentos" icon={ClipboardList} title="Procedimentos" detail={`${procedures.length} com preço e duração`}/>
-                {vm.canEdit && <HubLink to="/clinica/usuarios" icon={UserCog} title="Acessos da clínica" detail="Usuários da recepção e dos dentistas"/>}
+                {vm.canManageUsers && <HubLink to="/clinica/usuarios" icon={UserCog} title="Acessos da clínica" detail="Usuários da recepção e dos dentistas"/>}
             </nav>
         </div>
     </>;
@@ -63,21 +63,22 @@ export function ProcedureListPage() {
 function CatalogPage({ vm, title, back, newTo, newLabel, searchLabel, emptyIcon, columns, noun, renderItem, editTo }) {
     return <>
         <PageHeader title={title} subtitle={vm.loading ? 'Carregando…' : `${vm.total} ${vm.total === 1 ? 'cadastrado' : 'cadastrados'}`} back={{ to: back, label: 'Clínica' }}
-            actions={vm.canEdit && <ButtonLink to={newTo} icon={Plus}>{newLabel}</ButtonLink>}/>
-        {!vm.canEdit && <div className={styles.readOnly}><Alert tone="info">Somente o dentista responsável pode cadastrar ou alterar. Aqui você consulta os dados.</Alert></div>}
+            actions={vm.canCreate && <ButtonLink to={newTo} icon={Plus}>{newLabel}</ButtonLink>}/>
         {vm.total > 6 && <div className={styles.search}><Input icon={Search} value={vm.term} onChange={event => vm.setTerm(event.target.value)} placeholder={searchLabel} aria-label={searchLabel}/></div>}
         {vm.error && !vm.total ? <ErrorState error={vm.error} onRetry={vm.reload}/>
             : vm.loading ? <Skeleton rows={5}/>
-            : !vm.items.length ? <EmptyState icon={emptyIcon} title={vm.total ? 'Nada encontrado' : `Nenhum cadastro em ${title.toLowerCase()}`} action={vm.canEdit && !vm.total && <ButtonLink to={newTo} icon={Plus}>{newLabel}</ButtonLink>}/>
+            : !vm.total ? <EmptyState icon={emptyIcon} title={`Nenhum cadastro em ${title.toLowerCase()}`} action={vm.canCreate && <ButtonLink to={newTo} icon={Plus}>{newLabel}</ButtonLink>}/>
             : <Paginated pager={vm.pager} noun={noun}><div className={styles.items}>
-                <ListHeader className={vm.canEdit ? styles.itemHead : styles.itemHeadRead} columns={['', ...columns, ...(vm.canEdit ? [''] : [])]}/>
-                <ul className={styles.itemList}>
+                <ListHeader className={vm.canEdit ? styles.itemHead : styles.itemHeadRead} columns={['', ...columns, ...(vm.canEdit ? [''] : [])]} filters={vm.columns.controls}/>
+                {!vm.items.length ? <EmptyState icon={emptyIcon} title="Nada encontrado"
+                    action={vm.columns.active && <Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>}/>
+                    : <ul className={styles.itemList}>
                     {vm.items.map(item => <li key={item.id}>
                         {vm.canEdit
                             ? <Link to={editTo(item)} className={styles.item}>{renderItem(item)}<Pencil aria-hidden="true" className={styles.itemAction}/><span className="sr-only">Editar</span></Link>
                             : <div className={styles.item}>{renderItem(item)}</div>}
                     </li>)}
-                </ul>
+                </ul>}
             </div></Paginated>}
     </>;
 }

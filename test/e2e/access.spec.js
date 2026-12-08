@@ -33,21 +33,71 @@ test.describe('acesso e perfis', () => {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bom dia, Dra. Ana');
     });
 
-    test('recepção não vê Painel, Mapa do dia nem Estoque e recebe tela de sem acesso', async ({ page, isMobile }) => {
+    test('recepção só vê atendimento e a gestão fica protegida por endereço direto', async ({ page }) => {
         test.setTimeout(60_000);
         await useFakeApi(page);
         await signIn(page, 'carla');
-        if (isMobile)
-            await page.getByRole('button', { name: 'Mais' }).click();
-        const nav = isMobile ? page.getByRole('dialog') : page.getByRole('navigation', { name: 'Navegação principal' }).first();
-        await expect(nav.getByRole('link', { name: /Clínica/ })).toBeVisible();
-        for (const name of ['Painel', 'Mapa do dia', 'Estoque'])
+        const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+        await expect(nav.getByRole('link', { name: 'Agenda' })).toBeVisible();
+        await expect(nav.getByRole('link', { name: 'Pacientes' })).toBeVisible();
+        await expect(nav.getByRole('button', { name: /^(Gestão|Mais)$/ })).toHaveCount(0);
+        for (const name of ['Painel', 'Mapa do dia', 'Estoque', 'Clínica'])
             await expect(nav.getByRole('link', { name })).toHaveCount(0);
-        await page.goto('./#/painel');
-        await expect(page.getByText('Esta área é do dentista responsável')).toBeVisible();
-        await page.goto('./#/clinica/dentistas');
-        await expect(page.getByText('Somente o dentista responsável pode cadastrar ou alterar')).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByRole('link', { name: 'Novo dentista' })).toHaveCount(0);
+        for (const path of ['/painel', '/clinica', '/clinica/dentistas', '/clinica/procedimentos', '/clinica/usuarios']) {
+            await page.goto(`./#${path}`);
+            await expect(page.getByText('Sua conta não tem acesso a esta área')).toBeVisible();
+        }
+    });
+
+    test('recepção com Estoque de leitura vê apenas essa área e seus dados', async ({ page }) => {
+        const db = await useFakeApi(page);
+        db.users.find(user => user.login === 'carla').permissions = ['INVENTORY_READ'];
+        await signIn(page, 'carla', '/estoque');
+        const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+        for (const name of ['Painel', 'Clínica', 'Mapa do dia', 'Agenda', 'Pacientes'])
+            await expect(nav.getByRole('link', { name })).toHaveCount(0);
+        await expect(page.getByRole('heading', { name: 'Estoque' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Novo material' })).toHaveCount(0);
+        await page.getByRole('link', { name: /Luva de procedimento/ }).click();
+        await expect(page.getByRole('heading', { name: 'Movimentações' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Registrar entrada' })).toHaveCount(0);
+        await page.goto('./#/estoque/materiais/1/editar');
+        await expect(page.getByText('Sua conta não tem acesso a esta área')).toBeVisible();
+    });
+
+    test('dentista delega criação com a leitura correspondente e pode restaurar o perfil', async ({ page }) => {
+        await useFakeApi(page);
+        const defaults = ['PATIENT_READ'];
+        const options = [
+            { id: 'PATIENT_READ', available: true, requires: [] },
+            { id: 'INVENTORY_READ', available: true, requires: [] },
+            { id: 'INVENTORY_CREATE', available: true, requires: ['INVENTORY_READ'] },
+            { id: 'MAP_READ', available: false, requires: [] },
+        ];
+        const account = { id: 8, name: 'Carla Souza', accessLevel: 'RECEPCIONISTA', permissions: defaults, defaults, options };
+        await page.route('**/dentalflow-api/v1/user/8/permissions', route => {
+            const updated = route.request().method() === 'PUT' ? route.request().postDataJSON() : {};
+            return route.fulfill({ json: { data: { ...account, ...updated } } });
+        });
+        await signIn(page, 'ana', '/clinica/usuarios');
+        await page.getByRole('link', { name: 'Permissões de Carla Souza' }).click();
+        await expect(page.getByRole('heading', { name: 'Permissões de Carla Souza' })).toBeVisible();
+        await expect(page.getByRole('checkbox', { name: 'Ver · Mapa do dia', exact: true })).toBeDisabled();
+        const create = page.getByRole('checkbox', { name: 'Criar · Estoque', exact: true });
+        const read = page.getByRole('checkbox', { name: 'Ver · Estoque', exact: true });
+        await create.check();
+        await expect(read).toBeChecked();
+        await read.uncheck();
+        await expect(create).not.toBeChecked();
+        await create.check();
+        await page.getByRole('button', { name: 'Restaurar padrão de Recepção' }).click();
+        await expect(read).not.toBeChecked();
+        await create.check();
+        const save = page.waitForRequest(request => request.method() === 'PUT' && request.url().endsWith('/user/8/permissions'));
+        await page.getByRole('button', { name: 'Salvar permissões' }).click();
+        expect((await save).postDataJSON().permissions.sort()).toEqual(['INVENTORY_CREATE', 'INVENTORY_READ', 'PATIENT_READ']);
+        await expect(page.getByRole('heading', { name: 'Acessos da clínica' })).toBeVisible();
     });
 
     test('sair apaga a sessão, revoga a renovação na API e a página protegida volta a pedir login', async ({ page }) => {
@@ -62,6 +112,31 @@ test.describe('acesso e perfis', () => {
         await page.goto('./#/pacientes');
         await expect(page.getByLabel('Usuário')).toBeVisible({ timeout: 15_000 });
         await expect(page).toHaveURL(/#\/entrar/);
+    });
+
+    test('sair de um formulário usa confirmação no sistema e mantém o acesso ao cancelar', async ({ page }) => {
+        const db = await useFakeApi(page);
+        page.on('dialog', dialog => { throw new Error(`Diálogo nativo inesperado: ${dialog.type()}`); });
+        await signIn(page, 'ana', '/clinica/usuarios/8/editar');
+        const name = page.getByLabel('Nome da pessoa');
+        await name.fill('Carla Souza Nunes');
+        await page.getByRole('link', { name: 'Acessos da clínica' }).click();
+        const confirmation = page.getByRole('dialog', { name: 'Descartar alterações?' });
+        await expect(confirmation.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(confirmation).toHaveCount(0);
+        await expect(name).toHaveValue('Carla Souza Nunes');
+
+        await page.getByRole('button', { name: /Dra. Ana Lima.*menu da conta/ }).click();
+        await page.getByRole('menuitem', { name: 'Sair' }).click();
+        await confirmation.getByRole('button', { name: 'Continuar editando' }).click();
+        expect(db.refreshUser).not.toBeNull();
+        await expect(name).toHaveValue('Carla Souza Nunes');
+
+        await page.getByRole('link', { name: 'Acessos da clínica' }).click();
+        await confirmation.getByRole('button', { name: 'Descartar e sair' }).click();
+        await expect(page.getByRole('heading', { name: 'Acessos da clínica' })).toBeVisible();
+        await expect(page.getByText('Carla Souza', { exact: true })).toBeVisible();
     });
 
     test('F5 mantém a sessão pelo cookie de renovação e o navegador não guarda senha nem token', async ({ page }) => {

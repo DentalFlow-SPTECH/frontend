@@ -1,6 +1,6 @@
 import { toEquipmentPayload, toMovementPayload, toProductPayload } from '../model/inventory_model.js';
 
-// Estoque e equipamentos (somente DENTISTA). A clínica é definida pela autenticação.
+// Estoque e equipamentos da clínica definida pela autenticação.
 export function createInventoryRepository({ api }) {
     return {
         products: active => api.product.list({ active: active ? true : undefined }),

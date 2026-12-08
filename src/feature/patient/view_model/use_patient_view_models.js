@@ -1,28 +1,38 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
 import { usePagination } from '../../../component/use_pagination.js';
+import { useColumnPagination } from '../../../component/use_column_pagination.js';
 import { useCepLookup } from '../../../component/use_cep_lookup.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
 import { useToast } from '../../../component/ui/index.js';
 import { firstName, maskCep, maskCpf, maskPhone } from '../../../component/format.js';
 import { emptyPatientForm, fieldFromApiMessage, formFromPatient, groupByLetter, searchPatients, validatePatient } from '../model/patient_model.js';
-import { isDentist } from '../../auth/model/auth_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
 
 const pageSize = 20;
+const patientColumns = [
+    { label: 'Paciente', value: patient => patient.name },
+    { label: 'Celular', value: patient => maskPhone(patient.phone) },
+    { label: 'CPF', value: patient => maskCpf(patient.cpf) },
+];
 
 export function usePatientListViewModel() {
     const repository = useRepository('patient');
+    const { user } = useAuth();
     const [params, setParams] = useSearchParams();
     const term = params.get('busca') ?? '';
     const query = useQuery('patients', () => repository.list());
-    const results = searchPatients(query.data ?? [], term);
-    const pager = usePagination(results, pageSize);
+    const records = query.data ?? [];
+    const results = searchPatients(records, term);
+    const columns = useColumnPagination({ rows: results, source: records, columns: patientColumns, size: pageSize });
+    const { pager, order } = columns;
+    const groups = !order || order.label === 'Paciente' ? groupByLetter(pager.items) : [{ letter: null, items: pager.items }];
     return {
         loading: query.firstLoad, error: query.error, reload: query.reload,
-        total: query.data?.length ?? 0, term, count: results.length,
-        groups: groupByLetter(pager.items), pager,
+        total: records.length, term, count: pager.total,
+        groups, pager, columns, canCreate: can(user, permissions.patientCreate),
         // Trocar a busca volta para a primeira página (o parâmetro `pagina` sai junto).
         setTerm: value => setParams(value ? { busca: value } : {}, { replace: true }),
     };
@@ -50,7 +60,7 @@ export function usePatientDetailViewModel() {
     }
 
     async function changeStatus() {
-        if (busy)
+        if (busy || !can(user, permissions.patientStatus))
             return;
         setBusy(true);
         setFailure('');
@@ -69,18 +79,22 @@ export function usePatientDetailViewModel() {
     }
 
     return { id, patient: query.data, loading: query.firstLoad, error: query.error, reload: query.reload,
-        active, showConfirm, confirming, changeStatus, busy, failure, history, visits, payments, canSeePayments: isDentist(user) };
+        active, showConfirm, confirming, changeStatus, busy, failure, history, visits, payments,
+        canEdit: can(user, permissions.patientEdit), canChangeStatus: can(user, permissions.patientStatus),
+        canSeePayments: can(user, permissions.patientPayments), canSchedule: can(user, permissions.appointmentCreate),
+        canSeeAgenda: can(user, permissions.agendaRead) };
 }
 
 const masks = { cpf: maskCpf, phone: maskPhone, zipCode: maskCep };
 
 export function usePatientFormViewModel() {
     const repository = useRepository('patient');
+    const { user } = useAuth();
     const toast = useToast();
-    const navigate = useNavigate();
     const { id } = useParams();
     const [params] = useSearchParams();
     const editing = Boolean(id);
+    const returnToBooking = Boolean(params.get('agendar')) && can(user, permissions.appointmentCreate);
     const query = useQuery(`patient-form:${id ?? 'new'}`, () => (editing ? repository.get(Number(id)) : Promise.resolve(null)));
     const [form, setForm] = useState(null);
     const [errors, setErrors] = useState({});
@@ -88,7 +102,7 @@ export function usePatientFormViewModel() {
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
     const cep = useCepLookup(repository.findAddress);
-    useUnsaved(dirty && !busy);
+    const { confirmation, navigateAfterSave } = useUnsaved(dirty, busy);
     const current = form ?? (editing ? (query.data ? formFromPatient(query.data) : null) : emptyPatientForm());
 
     // O ViaCEP preenche rua e bairro (sem apagar o que ele não souber); número e complemento ficam com a pessoa.
@@ -118,7 +132,7 @@ export function usePatientFormViewModel() {
             const saved = editing ? await repository.update(Number(id), current) : await repository.create(current);
             setDirty(false);
             toast({ title: editing ? 'Cadastro atualizado' : `${firstName(saved.name)} foi cadastrado(a)` });
-            navigate(!editing && params.get('agendar') ? `/agenda/nova?paciente=${saved.id}` : `/pacientes/${saved.id}`, { replace: true });
+            navigateAfterSave(!editing && returnToBooking ? `/agenda/nova?paciente=${saved.id}` : `/pacientes/${saved.id}`);
         }
         catch (error) {
             const field = error.status === 422 ? fieldFromApiMessage(error.message) : null;
@@ -134,7 +148,7 @@ export function usePatientFormViewModel() {
 
     return {
         editing, loading: editing && query.firstLoad, error: query.error, reload: query.reload,
-        form: current, errors, failure, busy, change, submit, cep,
-        backLink: editing ? `/pacientes/${id}` : params.get('agendar') ? '/agenda/nova' : '/pacientes',
+        form: current, errors, failure, busy, change, submit, cep, confirmation,
+        backLink: editing ? `/pacientes/${id}` : returnToBooking ? '/agenda/nova' : '/pacientes',
     };
 }

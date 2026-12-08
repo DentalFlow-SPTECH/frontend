@@ -16,3 +16,8 @@ A escolha entre propostas também entra, porque vira calibração do gosto:
 - 2026-12-08 | Agenda e Estoque | verificador encontrou cartões cortados e rolagem horizontal ao aumentar a fonte para 200% | usar lista quando a grade não comportar os textos e dimensionar colunas de situação em rem | Agenda, Estoque e navegação
 - 2026-12-08 | Painel | verificador apontou nomes acessíveis das regiões de tabela diferentes dos títulos visíveis | nomear cada região pelo título da seção | evolução, dentistas e procedimentos
 - 2026-12-08 | escolha | “eu aprovo adicione isso ao plano de trabalho” | Início fixo, grupos Atendimento e Gestão recolhíveis, barra em ícones e configurações no perfil | navegação e conta
+- 2026-12-08 | escolha | “verde esta bem melhor vamos seguir com ele” | usar a sidebar verde-petróleo apresentada na Agenda do tema claro | barra lateral expandida e recolhida
+- 2026-12-08 | navegação | “uma pessoa que não tem acesso a tal recurso não deveria nem ver ele” | ocultar destinos e grupos vazios com base nas permissões individuais | sidebar e abas móveis
+- 2026-12-08 | listas | “gostei dos filtros” | usar filtro e ordenação no cabeçalho da coluna, antes da paginação | Estoque, Pacientes, Acessos da clínica, catálogos, movimentações e Mapa do dia
+- 2026-12-08 | formulários e Agenda | “não quero esse alert padrão” e “as notificações não some sozinhas” | usar confirmação no sistema, prazo por aviso e uma mensagem por consulta | avisos e formulários
+- 2026-12-08 | WhatsApp | “deixar um verde mais vivo” | usar pares próprios para o botão e o atalho do WhatsApp, legíveis em todos os temas | Agenda, lista e ficha de pacientes e Painel

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useRepository } from '../../../app/app_provider.jsx';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
 import { useToast } from '../../../component/ui/index.js';
 import { brl, clock, dateLong, dateShort, digits, firstName, isoDate, minutesOf, normalizeText, weekdayShort } from '../../../component/format.js';
 import { conflictsWith, defaultDuration, emptyAppointmentForm, formFromAppointment, periodOf, validateAppointment } from '../model/agenda_model.js';
+import { can, permissions } from '../../auth/model/permissions.js';
 
 const slotStart = 7 * 60;
 const slotEnd = 20 * 60;
@@ -13,8 +14,8 @@ const maxDentistChips = 6;
 
 export function useAppointmentFormViewModel() {
     const repository = useRepository('agenda');
+    const { user } = useAuth();
     const toast = useToast();
-    const navigate = useNavigate();
     const { id } = useParams();
     const [params] = useSearchParams();
     const editing = Boolean(id);
@@ -35,7 +36,7 @@ export function useAppointmentFormViewModel() {
     })) : null;
     const current = form ?? initial;
     const day = useQuery(`appointment-day:${current?.date ?? ''}`, () => (current?.date ? repository.days([current.date]) : Promise.resolve(null)));
-    useUnsaved(dirty && !busy);
+    const { confirmation, navigateAfterSave } = useUnsaved(dirty, busy);
 
     const patients = source.data?.patients ?? [];
     const dentists = source.data?.dentists ?? [];
@@ -94,7 +95,7 @@ export function useAppointmentFormViewModel() {
             const saved = editing ? await repository.update(Number(id), current, source.data.appointment) : await repository.create(current);
             setDirty(false);
             toast({ title: editing ? 'Consulta remarcada' : 'Consulta agendada', description: `${firstName(patient?.name)} · ${current.date.split('-').reverse().join('/')} às ${current.time}` });
-            navigate(`/agenda?ver=dia&data=${current.date}&consulta=${saved.id}`);
+            navigateAfterSave(`/agenda?ver=dia&data=${current.date}&consulta=${saved.id}`, { replace: false });
         }
         catch (error) {
             if (error.code === 'AGD001') {
@@ -128,7 +129,8 @@ export function useAppointmentFormViewModel() {
 
     return {
         editing, loading: source.firstLoad, error: source.error, reload: source.reload, dentist, slotGroups, summary,
-        form: current, errors, failure, busy,
+        form: current, errors, failure, busy, confirmation,
+        canCreatePatient: can(user, permissions.patientCreate) && can(user, permissions.appointmentCreate),
         patients, dentists, procedures, patient, procedure, duration,
         search, setSearch, patientResults,
         freeSlots, slotsLoading: day.loading, conflict: conflicts.length > 0 || serverConflict,

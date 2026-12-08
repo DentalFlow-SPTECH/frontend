@@ -8,9 +8,10 @@
     width: 248px;
     height: 100dvh;
     padding: 0 12px 14px;
-    border-inline-end: 1px solid var(--border);
-    background: var(--card);
+    border-inline-end: 1px solid var(--sidebar-border);
+    background: var(--sidebar);
 }
+.rail :focus-visible { outline-color: var(--sidebar-primary); }
 .header {
     display: flex;
     align-items: center;
@@ -19,7 +20,7 @@
     min-height: 94px;
     margin-bottom: 10px;
     padding: 0 2px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--sidebar-border);
 }
 .toggle {
     display: grid;
@@ -31,14 +32,14 @@
     font-size: .72rem;
     font-weight: 750;
     line-height: 1.15;
-    border: 1px solid var(--border);
+    border: 1px solid var(--sidebar-border);
     border-radius: var(--radius-sm);
-    background: var(--card-soft);
-    color: var(--primary);
+    background: var(--sidebar-control);
+    color: var(--sidebar-primary);
 }
 .toggle svg { width: 20px; height: 20px; }
 .nav { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
-.home { padding: 3px 2px 12px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.home { padding: 3px 2px 12px; margin-bottom: 8px; border-bottom: 1px solid var(--sidebar-border); }
 .groups { min-width: 0; min-height: 0; padding: 4px; overflow: auto; overscroll-behavior: contain; }
 .group + .group { margin-top: 7px; }
 .destination, .groupToggle {
@@ -52,7 +53,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--foreground);
+    color: var(--sidebar-text);
     font-size: .965rem;
     font-weight: 650;
     line-height: 1.2;
@@ -61,23 +62,23 @@
 }
 .destination span, .groupToggle span { min-width: 0; overflow-wrap: anywhere; }
 .groupToggle { font-weight: 800; }
-.groupToggle[aria-expanded="true"] { background: var(--card-soft); border-color: var(--border); }
-.groupToggle[data-current] { color: var(--primary); }
+.groupToggle[aria-expanded="true"] { background: var(--sidebar-control); border-color: var(--sidebar-border); }
+.groupToggle[data-current] { color: var(--sidebar-primary); }
 .groupToggle[data-current] > svg:first-child { color: currentColor; }
-.destination svg, .groupToggle svg { width: 19px; height: 19px; color: var(--muted-foreground); flex: none; }
+.destination svg, .groupToggle svg { width: 19px; height: 19px; color: var(--sidebar-muted); flex: none; }
 .groupToggle .caret { margin-inline-start: auto; width: 15px; height: 15px; }
 .groupToggle[aria-expanded="true"] .caret { transform: rotate(180deg); }
 .children:not([hidden]) { display: grid; gap: 2px; }
-.children { margin: 6px 0 8px 10px; padding-inline-start: 8px; border-inline-start: 1px solid var(--border); }
+.children { margin: 6px 0 8px 10px; padding-inline-start: 8px; border-inline-start: 1px solid var(--sidebar-border); }
 .destination[aria-current="page"] {
-    color: var(--primary);
-    background: var(--primary-soft);
-    border-color: color-mix(in srgb, var(--primary) 24%, var(--primary-soft));
+    color: var(--sidebar-on-active);
+    background: var(--sidebar-active);
+    border-color: color-mix(in srgb, var(--sidebar-on-active) 24%, var(--sidebar-active));
     font-weight: 800;
 }
-.destination[aria-current="page"]::before { content: ''; position: absolute; inset-inline-start: 0; width: 3px; height: 22px; background: currentColor; border-radius: 3px; }
+.destination[aria-current="page"]::before { content: ''; position: absolute; inset-inline-start: 0; width: 3px; height: 22px; background: var(--sidebar-marker); border-radius: 3px; }
 .destination[aria-current="page"] svg { color: currentColor; }
-.account { padding-top: 12px; border-top: 1px solid var(--border); }
+.account { padding-top: 12px; border-top: 1px solid var(--sidebar-border); }
 
 .rail[data-compact] { width: 76px; padding-inline: 7px; }
 .rail[data-compact] .header { flex-direction: column; justify-content: center; gap: 1px; min-height: 102px; padding: 4px 0; }
@@ -85,10 +86,10 @@
 .rail[data-compact] :is(.destination, .groupToggle, .account button) { justify-content: center; padding-inline: 0; }
 .rail[data-compact] .caret { position: absolute; inset: 2px 3px auto auto; width: 11px; height: 11px; }
 .rail[data-compact] .children { margin: 3px 0 10px; padding: 0; border: 0; }
-.rail[data-compact] .toggle { background: var(--primary-soft); border-color: var(--primary); }
+.rail[data-compact] .toggle { border-color: var(--sidebar-primary); }
 
 @media (hover: hover) and (pointer: fine) {
-    :is(.destination:not([aria-current="page"]), .groupToggle, .toggle):hover { background: var(--muted); }
+    :is(.destination:not([aria-current="page"]), .groupToggle, .toggle):hover { background: var(--sidebar-hover); }
 }
 @media (max-width: 1099px) { .rail { display: none; } }
 @media (max-height: 480px) {
