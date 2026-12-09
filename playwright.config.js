@@ -6,7 +6,7 @@ export default defineConfig({
     fullyParallel: true,
     workers: 2,
     reporter: [['list'], ['html', { open: 'never' }]],
-    use: { baseURL: process.env.TEST_BASE_URL ?? 'http://127.0.0.1:5178/', channel: 'msedge', headless: true, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+    use: { baseURL: process.env.TEST_BASE_URL ?? 'http://127.0.0.1:5178/', channel: 'msedge', headless: true, trace: 'retain-on-failure', screenshot: 'only-on-failure', serviceWorkers: 'block' },
     projects: [
         { name: 'desktop', use: { viewport: { width: 1440, height: 960 } } },
         { name: 'mobile_375', use: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } },

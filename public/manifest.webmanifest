@@ -1,0 +1,20 @@
+{
+  "name": "Dental Flow",
+  "short_name": "Dental Flow",
+  "description": "Agenda, pacientes e rotina da clínica odontológica.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F2EC",
+  "theme_color": "#F6F2EC",
+  "categories": ["medical", "business", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
