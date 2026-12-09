@@ -40,7 +40,7 @@ function Notice({ item, dismiss }) {
     </Toast.Root>;
 }
 
-// Aviso curto no rodapé, como Gmail e WhatsApp, com ação opcional (por exemplo, "Desfazer").
+// Aviso curto no canto superior direito, com ação opcional (por exemplo, "Desfazer").
 export function ToastProvider({ children }) {
     const [items, setItems] = useState([]);
     const sequence = useRef(0);
@@ -51,7 +51,7 @@ export function ToastProvider({ children }) {
     const dismiss = useCallback(id => setItems(list => list.filter(entry => entry.id !== id)), []);
     const clearGroup = useCallback(group => setItems(list => list.filter(entry => entry.group !== group)), []);
     return <ToastContext.Provider value={{ notify, clearGroup }}>
-        <Toast.Provider swipeDirection="down" label="Aviso">
+        <Toast.Provider swipeDirection="right" label="Aviso">
             {children}
             {items.map(item => <Notice key={item.id} item={item} dismiss={dismiss}/>)}
             <Toast.Viewport className={styles.viewport} label="Notificações ({hotkey})"/>

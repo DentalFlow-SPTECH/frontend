@@ -111,7 +111,7 @@ Componentes em `src/component/ui/`. Botões, chips e controles de período têm 
 
 Nos cabeçalhos de listas com filtro por coluna, o funil abre a ordenação e a seleção de valores. No celular, esses controles aparecem acima dos registros em uma faixa que quebra linha.
 
-As confirmações de descarte abrem com foco em Continuar editando. Avisos breves usam as cores semânticas de sucesso, erro e informação e desaparecem em 5 ou 6,5 segundos. O aviso fica no canto inferior direito em desktop e abaixo do cabeçalho em celular. A Agenda atualiza o aviso da mesma consulta quando a situação muda novamente.
+As confirmações de descarte abrem com foco em Continuar editando. Avisos breves usam as cores semânticas de sucesso, erro e informação e desaparecem em 5 ou 6,5 segundos. O aviso fica no canto superior direito em desktop e abaixo do cabeçalho em celular, para não cobrir as ações do rodapé dos painéis. A Agenda atualiza o aviso da mesma consulta quando a situação muda novamente.
 
 ## Do's and Don'ts
 
