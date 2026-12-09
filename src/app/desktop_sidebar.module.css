@@ -5,7 +5,7 @@
     inset-block-start: 0;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    width: 248px;
+    width: max(248px, 14rem); /* acompanha o tamanho do texto da conta (até 150%) */
     height: 100dvh;
     padding: 0 12px 14px;
     border-inline-end: 1px solid var(--sidebar-border);

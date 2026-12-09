@@ -91,12 +91,14 @@ test('uma falha ao salvar desfaz a mudança e permite tentar de novo', async ({ 
     await expect.poll(() => db.preferences.get(7)?.theme).toBe('DARK');
 });
 
-test('as configurações cabem em 320 pixels com texto a 200%', async ({ page }) => {
+test('as configurações cabem em 320 pixels com texto a 150%, o maior tamanho', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 780 });
     const db = await useFakeApi(page);
-    db.preferences.set(7, { textScale: 200, theme: 'CONTRAST', vlibrasEnabled: true });
+    db.preferences.set(7, { textScale: 150, theme: 'CONTRAST', vlibrasEnabled: true });
     await signIn(page, 'ana', '/minha-conta/configuracoes');
-    await expect(page.getByLabel('Tamanho atual do texto')).toHaveText('200%');
+    await expect(page.getByLabel('Tamanho atual do texto')).toHaveText('150%');
+    await expect(page.getByRole('button', { name: 'Aumentar o texto' })).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByText(/use o zoom do navegador/)).toBeVisible();
     await expect(page.getByRole('link', { name: /Trocar senha/ })).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.getByRole('link', { name: /Trocar senha/ }).focus();

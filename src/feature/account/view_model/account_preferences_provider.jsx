@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react';
 import { useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
-import { defaultPreferences, samePreferences } from '../model/account_preferences.js';
+import { defaultPreferences, limitTextScale, samePreferences } from '../model/account_preferences.js';
 
 const AccountPreferencesContext = createContext(null);
 
@@ -16,7 +16,7 @@ export function AccountPreferencesProvider({ userId, children }) {
     useLayoutEffect(() => {
         const root = document.documentElement;
         root.dataset.accountTheme = theme;
-        root.style.setProperty('--account-text-scale', `${textScale}%`);
+        root.style.setProperty('--account-text-scale', `${limitTextScale(textScale)}%`);
         return () => {
             delete root.dataset.accountTheme;
             root.style.removeProperty('--account-text-scale');

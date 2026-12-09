@@ -75,7 +75,7 @@ components:
 
 **O que se repete:** barra lateral no computador e barra de abas no celular. O menu lateral tem Início fixo, grupos Atendimento e Gestão e modo em ícones. As telas usam avatares de iniciais, chips de filtro e situações com ícone e texto.
 
-**O que varia por superfície:** a tela Entrar tem a marca em destaque; as telas de trabalho usam o título e a ação principal no topo à direita (computador) ou o botão flutuante (celular).
+**O que varia por superfície:** a tela Entrar é um cartão branco central de até 600 px, com campos e botão de 60 px, sobre um fundo sálvia e areia com objetos à deriva (`--login-*` e `--drift-*` em `tokens.css`). O movimento é lento, sem trajeto repetido, e fica parado com menos movimento; some no celular e no alto contraste. O cursor começa no campo Usuário; as telas de trabalho usam o título e a ação principal no topo à direita (computador) ou o botão flutuante (celular).
 
 ## Colors
 

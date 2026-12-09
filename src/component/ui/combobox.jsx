@@ -80,7 +80,7 @@ export function Combobox({ id, options, value, onChange, placeholder = 'Digite p
         {open && <div className={styles.popup} onMouseDown={event => event.preventDefault()}>
             {expanded && <ul id={listId} role="listbox" aria-label="Sugestões" className={styles.list}>
                 {matches.map((option, index) => <li key={option.value} id={optionId(index)} role="option" aria-selected={index === active} className={styles.option}
-                    onMouseEnter={() => setActive(index)} onClick={() => choose(option)}>
+                    onMouseMove={event => { if (event.movementX || event.movementY) setActive(index); }} onClick={() => choose(option)}>
                     {option.avatar && <Avatar name={option.avatar} size="xs"/>}
                     <span className={styles.label}>{option.label}</span>
                     {option.detail && <span className={styles.detail}>{option.detail}</span>}

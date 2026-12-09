@@ -21,7 +21,7 @@ function Appearance({ preferences, saving, save }) {
                 onClick={() => save(defaultPreferences)}>Restaurar padrão</Button>
         </div>
         <div className={styles.textSize}>
-            <div><h3 id="tamanho-texto">Tamanho do texto</h3><p>Ajuste a leitura em todas as telas.</p></div>
+            <div><h3 id="tamanho-texto">Tamanho do texto</h3><p>Ajuste a leitura em todas as telas, até 150%. Para aumentar mais, use o zoom do navegador: Ctrl e + (no Mac, Cmd e +).</p></div>
             <div className={styles.stepper} role="group" aria-labelledby="tamanho-texto">
                 <button type="button" aria-label="Diminuir o texto" aria-disabled={saving || textScale <= minimumTextScale}
                     onClick={() => save({ textScale: changeTextScale(textScale, -1) })}><span aria-hidden="true">−</span></button>

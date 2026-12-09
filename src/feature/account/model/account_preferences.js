@@ -1,5 +1,6 @@
 export const minimumTextScale = 100;
-export const maximumTextScale = 200;
+// Acima de 150% o layout de computador não comporta os textos; para mais, o zoom do navegador.
+export const maximumTextScale = 150;
 const textScaleStep = 25;
 
 export const themes = [
@@ -13,7 +14,11 @@ export const defaultPreferences = Object.freeze({
 });
 
 export function changeTextScale(current, direction) {
-    return Math.min(maximumTextScale, Math.max(minimumTextScale, current + direction * textScaleStep));
+    return limitTextScale(current + direction * textScaleStep);
+}
+
+export function limitTextScale(value) {
+    return Math.min(maximumTextScale, Math.max(minimumTextScale, value));
 }
 
 export function samePreferences(left, right) {

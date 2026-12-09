@@ -35,6 +35,14 @@
   --radius-sm: 10px; --radius: 14px; --radius-lg: 20px; --radius-xl: 24px; --radius-full: 999px;
   --shadow-sm: 0 1px 2px rgba(27, 37, 41, .06); --shadow: 0 8px 24px rgba(27, 37, 41, .08); --shadow-lg: 0 24px 50px rgba(27, 37, 41, .18);
   --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Tela Entrar: fundo claro com objetos à deriva (aprovado em 09/12/2026), tons sálvia e areia. */
+  --login-backdrop: linear-gradient(160deg, #EEF4F2 0%, #E9F1EF 55%, #F4F0EC 100%);
+  --login-card-shadow: 0 30px 80px rgba(13, 60, 56, .12), 0 2px 6px rgba(13, 60, 56, .05);
+  --drift-sage-1: #FBFDFC; --drift-sage-2: #DCEAE6; --drift-sage-3: #BCD5CF; --drift-sage-4: #ADCAC3;
+  --drift-sand-1: #FFFFFF; --drift-sand-2: #F4EDE7; --drift-sand-3: #E8DBD1; --drift-sand-4: #DFCFC3;
+  --drift-mist-1: rgba(255, 255, 255, .9); --drift-mist-2: rgba(255, 255, 255, .5); --drift-mist-3: rgba(210, 230, 225, .4);
+  --drift-tooth-light: #FFFFFF; --drift-tooth-mid: #EEF5F3; --drift-tooth-dark: #C9DDD8;
+  --drift-shade: rgba(60, 100, 95, .10); --drift-shadow: rgba(40, 90, 85, .06);
   --topbar: 68px; --tabbar: max(76px, calc(44px + 1.8rem)); --page-x: 32px;
 }
 :root[data-account-theme="DARK"] {
@@ -54,6 +62,13 @@
   --status-cancelado-fg: #FFB5B3; --status-cancelado-bg: #512F31; --status-cancelado-bar: #FF9D9A;
   --status-faltou-fg: #FFD0AF; --status-faltou-bg: #4B372D; --status-faltou-bar: #FFB88C;
   --hatch: repeating-linear-gradient(135deg, rgb(0 0 0 / 18%) 0 6px, transparent 6px 12px);
+  --login-backdrop: linear-gradient(160deg, #182123 0%, #1C2728 55%, #202624 100%);
+  --login-card-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  --drift-sage-1: #3A4D4A; --drift-sage-2: #2F4240; --drift-sage-3: #273836; --drift-sage-4: #22312F;
+  --drift-sand-1: #46433E; --drift-sand-2: #3B3934; --drift-sand-3: #33312D; --drift-sand-4: #2D2B28;
+  --drift-mist-1: rgba(255, 255, 255, .10); --drift-mist-2: rgba(255, 255, 255, .05); --drift-mist-3: rgba(164, 233, 220, .05);
+  --drift-tooth-light: #4A5C59; --drift-tooth-mid: #3A4C49; --drift-tooth-dark: #2C3B39;
+  --drift-shade: rgba(0, 0, 0, .18); --drift-shadow: rgba(0, 0, 0, .15);
 }
 :root[data-account-theme="CONTRAST"] {
   color-scheme: dark;
@@ -73,6 +88,7 @@
   --status-cancelado-fg: #FFC2BF; --status-cancelado-bg: #392525; --status-cancelado-bar: #FFC2BF;
   --status-faltou-fg: #FFD2A5; --status-faltou-bg: #34271C; --status-faltou-bar: #FFD2A5;
   --hatch: repeating-linear-gradient(135deg, rgb(0 0 0 / 30%) 0 6px, transparent 6px 12px);
+  --login-backdrop: var(--background); --login-card-shadow: none;
 }
 :root:is([data-account-theme="DARK"], [data-account-theme="CONTRAST"]) {
   --sidebar: var(--card); --sidebar-control: var(--card-soft); --sidebar-border: var(--border); --sidebar-hover: var(--muted);

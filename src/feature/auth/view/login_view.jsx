@@ -4,6 +4,7 @@ import { Eye, EyeOff, LifeBuoy, LockKeyhole, UserRound } from 'lucide-react';
 import { Alert, Button, Field, Input } from '../../../component/ui/index.js';
 import { BrandMark } from '../../../component/brand.jsx';
 import { useLoginViewModel } from '../view_model/use_login_view_model.js';
+import { LoginBackdrop } from './login_backdrop.jsx';
 import styles from './login.module.css';
 
 export function LoginPage() {
@@ -12,13 +13,9 @@ export function LoginPage() {
     if (vm.signedIn && !vm.busy)
         return <Navigate to={vm.target} replace/>;
     return <main className={styles.page}>
-        <section className={styles.hero} aria-hidden="true">
-            <BrandMark size={88}/>
-            <p className={styles.heroTitle}>Olá! Que bom<br/>ter você aqui.</p>
-            <p className={styles.heroText}>A agenda, os pacientes e o dia da clínica em um só lugar.</p>
-        </section>
+        <LoginBackdrop/>
         <section className={styles.panel}>
-            <div className={styles.brandRow}><BrandMark size={36}/><span>Dental<b>Flow</b></span></div>
+            <div className={styles.brandRow}><BrandMark size={44}/><span>Dental<b>Flow</b></span></div>
             <h1 className={styles.title}>Entrar</h1>
             <p className={styles.lead}>Use o usuário e a senha que a clínica criou para você.</p>
             {vm.notice && <Alert tone="info">{vm.notice}</Alert>}
