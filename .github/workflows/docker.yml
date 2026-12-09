@@ -78,12 +78,13 @@ jobs:
         working-directory: frontend
       - run: npx playwright install --with-deps msedge
         working-directory: frontend
+      # Em sequência: os testes compartilham contas e um deles muda o acesso da recepção.
       - name: E2E contra a API real
         working-directory: frontend
         env:
           E2E_REAL_API: '1'
           TEST_BASE_URL: http://localhost:5180/
-        run: E2E_ADMIN_PASSWORD="$DENTALFLOW_ADMIN_PASSWORD" npx playwright test test/e2e/real_api.spec.js test/e2e/phase7_real.spec.js
+        run: E2E_ADMIN_PASSWORD="$DENTALFLOW_ADMIN_PASSWORD" npx playwright test test/e2e/real_api.spec.js test/e2e/phase7_real.spec.js test/e2e/pwa.spec.js --workers=1
       - name: Logs dos containers em caso de falha
         if: failure()
         working-directory: infra
