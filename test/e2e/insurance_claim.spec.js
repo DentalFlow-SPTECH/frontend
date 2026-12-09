@@ -30,16 +30,13 @@ async function claimsFixture(page, login, capabilities) {
     });
 }
 
-test('Painel apresenta cobrança e glosa em colunas e leva à fila do mesmo mês e dentista', async ({ page }) => {
+test('Financeiro resume convênios do mês e leva à fila do mesmo mês e dentista', async ({ page }) => {
     await claimsFixture(page, 'ana', Object.values(permissions));
-    await signIn(page, 'ana', '/painel?mes=2026-10&dentista=3');
-    const card = page.getByRole('heading', { name: 'Cobranças de convênio' }).locator('../..');
-    await expect(card.getByText('Glosas em aberto')).toBeVisible();
-    const procedure = card.getByRole('row', { name: /Coroa provisória/ });
-    await expect(procedure).toContainText(/R\$\s*400,00/);
-    await expect(procedure).toContainText(/R\$\s*150,00/);
-    expect((await new AxeBuilder({ page }).include('section:has(#resumo-convenios)').analyze()).violations.map(item => item.id)).toEqual([]);
-    await card.getByRole('link', { name: 'Revisar cobranças' }).click();
+    await signIn(page, 'ana', '/financeiro?mes=2026-10&dentista=3');
+    const line = page.getByRole('link', { name: 'Ver convênios' }).locator('..');
+    await expect(line).toContainText(/R\$\s*150,00 recusados em 1 cobrança · 1 comprovante para enviar/);
+    expect((await new AxeBuilder({ page }).include('main').analyze()).violations.map(item => item.id)).toEqual([]);
+    await line.getByRole('link', { name: 'Ver convênios' }).click();
     await expect(page).toHaveURL(/convenios\?mes=2026-10&dentista=3/);
     await page.getByRole('button', { name: 'Filtrar Convênio' }).click();
     const filter = page.getByRole('dialog', { name: 'Filtrar convênio' });

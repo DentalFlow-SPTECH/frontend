@@ -58,6 +58,7 @@ export const router = createHashRouter([
                 screen('minha-conta/configuracoes', () => import('../feature/account/view/account_settings.jsx'), 'AccountSettingsPage'),
                 screen('minha-conta/senha', () => import('../feature/auth/view/password_view.jsx'), 'PasswordPage'),
                 screen('painel', () => import('../feature/dashboard/view/dashboard_view.jsx'), 'DashboardPage', permissions.dashboardRead),
+                screen('financeiro', () => import('../feature/dashboard/view/finance_view.jsx'), 'FinancePage', permissions.dashboardRead),
                 screen('convenios', insurance, 'InsuranceClaimsPage', permissions.claimRead),
                 screen('convenios/novo', insurance, 'InsuranceClaimFormPage', permissions.claimCreate),
                 screen('convenios/:id', insurance, 'InsuranceClaimPage', permissions.claimRead),

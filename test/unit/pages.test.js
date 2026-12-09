@@ -45,6 +45,8 @@ const [patients, clinicViews, access, matrix, stock, map, dashboard, agenda, boo
     import('../../src/feature/auth/view/password_view.jsx'),
 ]);
 
+const finance = await import('../../src/feature/dashboard/view/finance_view.jsx');
+const todo = await import('../../src/feature/dashboard/view/todo_strip.jsx');
 function render(Page, url, { route = '*', account = dentist, data = {}, flags = {}, desktop = true } = {}) {
     user = account;
     wide = desktop;
@@ -173,27 +175,62 @@ test('formulário do Mapa identifica as linhas removíveis e atualiza o saldo es
     assert.match(markup, /Saldo estimado.*260,00.*Salvar mapa/);
 });
 
-test('Painel mostra somente pendências que a conta tem permissão de resolver', () => {
-    const overview = {
-        month: 10, year: 2026, today: date, status: 'IN_PROGRESS',
-        current: { workedDays: 2, gross: 300, realResult: 240, materialCost: 40 },
-        forecast: { projectedGross: 750, averagePerDay: 150 },
-        previous: { month: 9, year: 2026, gross: 600, realResult: 450 },
-        lost: { value: 200, noShows: 1, cancellations: 0 }, patients: { attended: 2, newPatients: 1 },
-        trend: [{ year: 2026, month: 9, gross: 600, realResult: 450 }, { year: 2026, month: 10, gross: 300, realResult: 240 }],
-        pending: { openMaps: { count: 0, dates: [] }, appointmentsWithoutOutcome: { count: 0 },
-            lowStock: { count: 1, names: ['Luva'] }, uncheckedVouchers: { count: 0 } },
-        dentists: [{ dentistId: 3, name: dentist.name, share: 100, averageTicket: 150, visits: 2, gross: 300, noShows: 1 }],
-        procedures: [{ procedureId: 7, name: 'Limpeza', count: 2, gross: 300, share: 100 }],
-        payments: [{ code: 'PIX', count: 2, value: 300, share: 100 }], cardFees: 0,
-        recall: { total: 1, patients: [{ patientId: 4, name: patient.name, lastVisit: '2026-01-12' }] },
-    };
-    const data = { 'overview:2026-10:': overview, 'overview-dentists': dentists };
-    const readOnly = render(dashboard.DashboardPage, '/painel?mes=2026-10', { account: { ...reception, permissions: ['DASHBOARD_READ', 'PATIENT_READ'] }, data });
-    assert.match(readOnly, /Outubro deve fechar em.*750.*Resultado real.*240,00.*Já desconta.*40,00/);
-    assert.match(readOnly, /Ver como tabela.*Limpeza.*Taxas de cartão.*Sem telefone/);
-    assert.doesNotMatch(readOnly, /Abrir estoque/);
-    assert.match(render(dashboard.DashboardPage, '/painel?mes=2026-10', { data }), /Luva.*Abrir estoque/);
+const overviewFixture = {
+    month: 10, year: 2026, today: date, status: 'CLOSED',
+    current: { workedDays: 2, gross: 300, finalBalance: 270, realResult: 240, materialCost: 30 },
+    forecast: null,
+    previous: { month: 9, year: 2026, gross: 600, realResult: 450, patients: { attended: 3 }, lost: { noShows: 0, cancellations: 0 } },
+    lost: { value: 200, noShows: 1, cancellations: 0 }, patients: { attended: 2, newPatients: 1, recurring: 1 },
+    trend: [{ year: 2026, month: 9, gross: 600, realResult: 450 }, { year: 2026, month: 10, gross: 300, realResult: 240 }],
+    pending: { openMaps: { count: 0, dates: [] }, appointmentsWithoutOutcome: { count: 0 },
+        lowStock: { count: 1, names: ['Luva'] }, uncheckedVouchers: { count: 0 } },
+    dentists: [{ dentistId: 3, name: dentist.name, share: 60, averageTicket: 150, visits: 2, gross: 180, noShows: 1 },
+        { dentistId: 4, name: 'Dr. Bruno Reis', share: 40, averageTicket: 120, visits: 1, gross: 120, noShows: 0 }],
+    procedures: [{ procedureId: 7, name: 'Limpeza', count: 2, gross: 300, share: 100 }],
+    payments: [{ code: 'PIX', count: 2, value: 300, share: 100 }], cardFees: 0,
+    recall: { total: 1, patients: [{ patientId: 4, name: patient.name, lastVisit: '2026-01-12' }] },
+};
+
+test('Painel responde em frase, mostra três números com explicação e o mapa de calor da agenda', () => {
+    const agenda = [{ id: 1, status: 'CONCLUIDO', scheduledAt: '2026-10-05T09:00:00' }, { id: 2, status: 'CONCLUIDO', scheduledAt: '2026-10-06T14:00:00' }];
+    const data = { 'overview:2026-10:': overviewFixture, 'overview-dentists': dentists, 'overview-agenda:2026-10::true': agenda };
+    const markup = render(dashboard.DashboardPage, '/painel?mes=2026-10', { data });
+    assert.match(markup, /Em outubro a clínica atendeu <b>2 pacientes<\/b>, 1 a menos que em setembro.*R\$\s*200/);
+    assert.match(markup, /Pacientes atendidos.*1 a menos que setembro.*1 paciente novo e 1 que já era da clínica/);
+    assert.match(markup, /Faltas e desmarcações.*1 a mais que setembro.*1 faltou sem avisar\./);
+    assert.match(markup, /Os atendimentos de outubro se dividiram entre manhã e tarde.*<table/);
+    assert.match(markup, /Ana atendeu 2 e Dr\. Bruno, 1/);
+    assert.doesNotMatch(markup, /Luva|Abrir estoque|Limpeza/);
+    const reader = render(dashboard.DashboardPage, '/painel?mes=2026-10', { account: { ...reception, permissions: ['DASHBOARD_READ'] }, data });
+    assert.doesNotMatch(reader, /<table/);
+});
+
+test('Financeiro mostra o extrato do mês, os últimos meses e o que cada dentista trouxe', () => {
+    const data = { 'overview:2026-10:': overviewFixture, 'overview-dentists': dentists,
+        'overview-claims:2026-10::true': { totals: { openDenials: { count: 1, amount: 105 }, documents: { count: 0 } } } };
+    const markup = render(finance.FinancePage, '/financeiro?mes=2026-10', { account: { ...dentist, permissions: ['DASHBOARD_READ', 'CLAIM_READ'] }, data });
+    assert.match(markup, /Em outubro entraram <b>R\$\s*300<\/b> e sobraram <b>R\$\s*240<\/b> para a clínica/);
+    assert.match(markup, /Sobrou 47% menos que em setembro/);
+    assert.match(markup, /Entrou.*300,00.*Despesas e vales.*30,00.*Material usado.*30,00.*Taxas do cartão.*Sobrou.*240,00/);
+    assert.match(markup, /Ana trouxe 60% do faturamento/);
+    assert.match(markup, /105,00 recusados em 1 cobrança.*Ver convênios/);
+    assert.match(markup, /Ver como tabela.*Limpeza foi o que mais trouxe dinheiro/);
+    const byDentist = render(finance.FinancePage, '/financeiro?mes=2026-10&dentista=3', { data: { ...data,
+        'overview:2026-10:3': { ...overviewFixture, current: { ...overviewFixture.current, materialCost: null, realResult: null } } } });
+    assert.match(byDentist, /nos atendimentos de Dra. Ana.*Sobrou antes do material.*270,00/);
+    assert.doesNotMatch(byDentist, /trouxe 60%/);
+});
+
+test('Início lista o que resolver só com o que a conta pode resolver', () => {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const data = { [`todo-overview:${key}:true`]: overviewFixture };
+    const owner = render(todo.TodoStrip, '/hoje', { data });
+    assert.match(owner, /Para resolver.*2 itens.*1 material para repor.*1 paciente para chamar de volta/);
+    const reader = render(todo.TodoStrip, '/hoje', { account: { ...reception, permissions: ['DASHBOARD_READ'] }, data });
+    assert.match(reader, /1 item/);
+    assert.doesNotMatch(reader, /material para repor/);
+    assert.equal(render(todo.TodoStrip, '/hoje', { account: { ...reception, permissions: ['PATIENT_READ'] }, data }), '');
 });
 
 test('Agenda apresenta a mesma consulta em dia e em mês e protege a criação', () => {

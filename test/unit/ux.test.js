@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { pageList, paginate } from '../../src/component/pagination.js';
 import { composeAddress, composeClinicAddress, splitAddress, splitClinicAddress } from '../../src/component/address.js';
 import { moneyShort } from '../../src/component/format.js';
-import { comparisonText, niceScale, trendScale } from '../../src/feature/dashboard/model/dashboard_model.js';
+import { comparisonText, countChange, financeSummary, heatMap, moneyStatement, trendWindow } from '../../src/feature/dashboard/model/dashboard_model.js';
 import { createCepApi } from '../../src/data/api/cep_api.js';
 
 test('paginação limita a página pedida e informa o intervalo mostrado', () => {
@@ -32,14 +32,51 @@ test('endereço: monta e separa rua, número e complemento sem perder texto', ()
         assert.equal(composeClinicAddress(splitClinicAddress(legacy)), legacy);
 });
 
-test('gráfico: eixo com valores redondos e valores curtos em reais', () => {
-    assert.deepEqual(niceScale(720), { max: 800, ticks: [0, 200, 400, 600, 800] });
-    assert.deepEqual(niceScale(5430).ticks, [0, 2000, 4000, 6000]);
-    assert.deepEqual(niceScale(0), { max: 1, ticks: [0, 1] });
-    assert.deepEqual(trendScale([{ gross: 0, realResult: -600 }], null).ticks, [-600, -400, -200, 0]);
+test('valores curtos em reais', () => {
     assert.equal(moneyShort(800), 'R$ 800');
     assert.equal(moneyShort(1200), 'R$ 1,2 mil');
     assert.equal(moneyShort(2500000), 'R$ 2,5 mi');
+});
+
+test('mapa de calor conta só atendimentos concluídos, mostra só horas usadas e responde em frase', () => {
+    const at = (day, hour, status = 'CONCLUIDO') => ({ status, scheduledAt: `2026-11-${day}T${hour}:00:00` });
+    const heat = heatMap([at('02', '08'), at('02', '09'), at('03', '08'), at('04', '10'), at('05', '15'), at('07', '15'), at('06', '16', 'FALTOU')], 11);
+    assert.deepEqual(heat.hours, [8, 9, 10, 15, 16]);
+    assert.deepEqual(heat.rows.map(row => row.short), ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+    assert.equal(heat.total, 6);
+    assert.equal(heat.title, '2 em cada 3 atendimentos de novembro foram de manhã');
+    assert.deepEqual(heat.rows[0].cells.map(cell => cell.level), [3, 3, 0, 0, 0]);
+    assert.equal(heatMap([at('05', '15')], 11).title, 'Todos os atendimentos de novembro foram à tarde');
+    assert.equal(heatMap([], 11).title, null);
+});
+
+test('extrato fecha a conta: entrou menos saídas igual ao que sobrou', () => {
+    const overview = { month: 11, status: 'CLOSED', cardFees: 276.04, previous: { month: 10, gross: 19124, realResult: 11939.14 },
+        current: { gross: 18907, finalBalance: 12968.99, materialCost: 1292.54, realResult: 11676.45, workedDays: 19 } };
+    const statement = moneyStatement(overview);
+    assert.equal(statement.outs[0].value.toFixed(2), '5661.97');
+    assert.equal((statement.gross - statement.outs.reduce((sum, out) => sum + out.value, 0)).toFixed(2), statement.left.toFixed(2));
+    assert.deepEqual(financeSummary(overview).change, { tone: 'bad', text: 'Sobrou 2% menos que em outubro (R$\u00a011.939)' });
+    assert.equal(moneyStatement({ ...overview, current: { ...overview.current, workedDays: 0 } }), null);
+    const dentist = moneyStatement({ ...overview, current: { ...overview.current, materialCost: null, realResult: null } });
+    assert.equal(dentist.leftLabel, 'Sobrou antes do material');
+    assert.equal(dentist.outs[1].value, null);
+});
+
+test('últimos meses: ignora meses antes do primeiro mapa e compara com a média', () => {
+    const trend = [null, null, 1000, 1000, 1200].map((gross, index) => ({ year: 2026, month: index + 6, gross }));
+    const closed = trendWindow({ month: 10, status: 'CLOSED', trend, current: { gross: 1200, workedDays: 5 } });
+    assert.equal(closed.points.length, 3);
+    assert.equal(closed.title, 'Outubro faturou 20% acima da média dos últimos 2 meses');
+    const progress = trendWindow({ month: 10, status: 'IN_PROGRESS', trend, forecast: { projectedGross: 1010 }, current: { gross: 300, workedDays: 2 } });
+    assert.equal(progress.title, 'No ritmo atual, outubro deve fechar na média dos últimos 2 meses');
+});
+
+test('mudança de contagem só vale para mês fechado e menos faltas é bom', () => {
+    const closed = { status: 'CLOSED', previous: { month: 9 } };
+    assert.deepEqual(countChange(3, 5, closed, true), { tone: 'good', text: '2 a menos que setembro' });
+    assert.deepEqual(countChange(5, 5, closed), { tone: 'flat', text: 'Igual a setembro' });
+    assert.equal(countChange(3, 5, { ...closed, status: 'IN_PROGRESS' }), null);
 });
 
 test('comparativo mantém mês sem dados distinto de zero e lê redução de prejuízo como alta', () => {

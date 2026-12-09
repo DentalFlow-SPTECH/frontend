@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, CalendarDays, ChartColumn, ClipboardList, Package, Receipt, Sun, Users } from 'lucide-react';
+import { Building2, CalendarDays, ChartColumn, ClipboardList, Package, Receipt, Sun, Users, Wallet } from 'lucide-react';
 import { useAuth, useRepository } from './app_provider.jsx';
 import { roleLabel } from '../feature/auth/model/auth_model.js';
 import { can, permissions } from '../feature/auth/model/permissions.js';
@@ -9,7 +9,8 @@ const navigation = [
     { to: '/hoje', label: 'Hoje', icon: Sun, tab: true },
     { to: '/agenda', label: 'Agenda', icon: CalendarDays, tab: true, permission: permissions.agendaRead },
     { to: '/pacientes', label: 'Pacientes', icon: Users, tab: true, permission: permissions.patientRead },
-    { to: '/painel', label: 'Painel', icon: ChartColumn, permission: permissions.dashboardRead, hint: 'Resultado do mês' },
+    { to: '/painel', label: 'Painel', icon: ChartColumn, permission: permissions.dashboardRead, hint: 'Atendimentos, pacientes e equipe' },
+    { to: '/financeiro', label: 'Financeiro', icon: Wallet, permission: permissions.dashboardRead, hint: 'Quanto entrou, saiu e sobrou' },
     { to: '/convenios', label: 'Convênios', icon: Receipt, permission: permissions.claimRead, hint: 'Cobranças, comprovantes e glosas' },
     { to: '/mapa', label: 'Mapa do dia', icon: ClipboardList, permission: permissions.mapRead, hint: 'Atendimentos, valores e fechamento' },
     { to: '/estoque', label: 'Estoque', icon: Package, permission: permissions.inventoryRead, hint: 'Materiais e equipamentos' },

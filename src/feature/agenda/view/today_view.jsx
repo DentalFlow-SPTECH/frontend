@@ -6,6 +6,7 @@ import { dayOfMonth, weekdayShort } from '../../../component/format.js';
 import { useTodayViewModel } from '../view_model/use_today_view_model.js';
 import { AppointmentDetail } from './appointment_detail.jsx';
 import { NextBanner } from './agenda_view.jsx';
+import { TodoStrip } from '../../dashboard/view/todo_strip.jsx';
 import styles from './agenda.module.css';
 
 export function TodayPage() {
@@ -25,6 +26,7 @@ export function TodayPage() {
         {vm.next && !vm.wide && <NextBanner item={vm.next} label={vm.nextLabel} busy={vm.actions.busy}
             onStart={vm.actions.allows('EM_ATENDIMENTO') ? () => vm.actions.change(vm.next, 'EM_ATENDIMENTO') : undefined} onOpen={() => vm.select(vm.next)}/>}
         {vm.pending > 0 && <p className={styles.nudge}><Clock aria-hidden="true"/>{vm.pending === 1 ? '1 paciente ainda não confirmou' : `${vm.pending} pacientes ainda não confirmaram`}</p>}
+        <TodoStrip/>
         <div className={styles.todayLayout}>
             <div>
                 {vm.error && !vm.groups.length ? <ErrorState error={vm.error} onRetry={vm.reload}/>

@@ -67,6 +67,8 @@ test('seleção de clínica consolida Painel e Convênios e exige uma unidade em
     await page.getByRole('menuitem', { name: 'Todas as clínicas' }).click();
     await expect(page.getByText(/10\.460,00/)).toBeVisible();
     await expect(page.getByText('Cópia de segurança pendente', { exact: true })).toBeVisible();
+    await page.goto('./#/financeiro');
+    await expect(page.getByText(/10\.460,00/)).toBeVisible();
     await page.goto('./#/convenios');
     await expect(page.getByRole('heading', { name: 'Por clínica' })).toBeVisible();
     await page.goto('./#/pacientes');

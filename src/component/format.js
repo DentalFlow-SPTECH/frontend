@@ -2,6 +2,9 @@
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 export const brl = value => money.format(Number(value ?? 0));
+const wholeMoney = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+// Valor sem centavos para frases: "R$ 18.907".
+export const brlWhole = value => wholeMoney.format(Math.round(Number(value ?? 0)));
 export const numberLabel = value => decimal.format(Number(value ?? 0));
 // Valor curto para eixos de gráfico: "R$ 800", "R$ 1,2 mil", "R$ 2 mi".
 export function moneyShort(value) {

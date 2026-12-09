@@ -52,8 +52,8 @@ function ClinicPicker({ vm, compact, sidebar }) {
 function ClinicContent({ vm, path }) {
     if (vm.clinicSelection !== 'all' || path.startsWith('/minha-conta/') || /^\/clinicas(\/|$)/.test(path))
         return <Outlet key={vm.clinicSelection}/>;
-    if (path === '/painel' || path === '/convenios')
-        return <AllClinicsPage kind={path === '/painel' ? 'dashboard' : 'claims'}/>;
+    if (path === '/painel' || path === '/financeiro' || path === '/convenios')
+        return <AllClinicsPage kind={path === '/convenios' ? 'claims' : 'dashboard'}/>;
     return <><PageHeader title="Escolha uma clínica"/><Card>
         <p>Selecione a unidade em que você quer trabalhar.</p>
         <div className={styles.clinicChoices}>{vm.clinics.map(clinic => <Button key={clinic.id} variant="secondary" icon={Building2}

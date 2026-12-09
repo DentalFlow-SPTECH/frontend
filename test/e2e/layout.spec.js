@@ -84,14 +84,17 @@ test.describe('refatoração de usabilidade', () => {
         await expect(field).toHaveValue('Restauração');
     });
 
-    test('painel cabe a 320 pixels e tabela do gráfico abre pelo teclado', async ({ page }) => {
+    test('financeiro cabe a 320 pixels e tabela do gráfico abre pelo teclado', async ({ page }) => {
         await useFakeApi(page);
-        await signIn(page, 'ana', '/painel');
+        await signIn(page, 'ana', '/financeiro');
         await page.setViewportSize({ width: 320, height: 256 });
         const toggle = page.getByRole('button', { name: 'Ver como tabela' });
         await toggle.focus();
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('table', { name: /Últimos 12 meses/ })).toBeVisible();
+        await expect(page.getByRole('table', { name: /Últimos 3 meses/ })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        await page.goto('./#/painel');
+        await expect(page.getByRole('heading', { name: /foram de manhã/ })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         const headers = page.locator('header').filter({ has: page.getByRole('link', { name: 'Dental Flow — Hoje' }) });
         expect(await headers.evaluateAll(items => items.every(item => getComputedStyle(item).position === 'static'))).toBe(true);

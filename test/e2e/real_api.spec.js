@@ -62,19 +62,19 @@ test('recepção agenda e dá baixa, e a dentista fecha o mapa com o atendimento
     await expect(page.getByText('Mapa fechado e conferido').first()).toBeVisible();
 });
 
-test('dentista vê o painel e o mapa do dia vindos da API', async ({ page, isMobile }) => {
+test('dentista vê o financeiro, o painel e o mapa do dia vindos da API', async ({ page, isMobile }) => {
     test.skip(isMobile, 'um fluxo completo basta para a integração');
     await signIn(page, 'ana');
     const response = page.waitForResponse(result => result.ok() && /\/dashboard\/overview\?/.test(result.url())
         && new URL(result.url()).searchParams.get('month') === '10');
-    await page.goto('./#/painel?mes=2026-10');
+    await page.goto('./#/financeiro?mes=2026-10');
     const { data } = await (await response).json();
     expect(data.current.workedDays).toBeGreaterThan(0);
     const amount = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(data.current.realResult);
-    await expect(page.getByRole('heading', { name: 'Painel de outubro' })).toBeVisible();
-    const indicators = page.getByLabel('Indicadores de outubro');
-    await expect(indicators.getByText('Resultado real', { exact: true })).toBeVisible();
-    await expect(indicators.getByText(amount, { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Financeiro');
+    await expect(page.locator('section:has(#para-onde)')).toContainText(amount);
+    await page.goto('./#/painel?mes=2026-10');
+    await expect(page.getByRole('heading', { name: /Em outubro a clínica atendeu/ })).toBeVisible();
     await page.goto('./#/mapa');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mapa do dia');
     await page.goto('./#/estoque');
@@ -170,7 +170,4 @@ test('dentista acompanha uma glosa parcial desde os comprovantes até o saldo en
     await expect(page.getByText('Perda confirmada', { exact: true }).first()).toBeVisible();
     await page.reload();
     await expect(page.getByText('Saldo recusado no retorno final.')).toBeVisible();
-    await page.goto(`./#/painel?mes=${month}`);
-    const loss = page.getByText('Perda confirmada', { exact: true }).locator('..');
-    await expect(loss.getByText(/R\$\s*[\d.]*[1-9][\d.]*,\d\d/)).toBeVisible();
 });

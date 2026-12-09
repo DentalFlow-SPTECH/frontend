@@ -59,9 +59,9 @@ function dashboard(query) {
     const month = Number(query.get('month'));
     const dentistId = Number(query.get('dentistId')) || null;
     const totals = {
-        8: { gross: 1750, materialCost: 150, realResult: 1300, workedDays: 3 },
-        9: { gross: 1300, materialCost: 120, realResult: 1000, workedDays: 3 },
-        10: { gross: 1450, materialCost: 100, realResult: 1200, workedDays: 3 },
+        8: { gross: 1750, finalBalance: 1450, materialCost: 150, realResult: 1300, workedDays: 3 },
+        9: { gross: 1300, finalBalance: 1120, materialCost: 120, realResult: 1000, workedDays: 3 },
+        10: { gross: 1450, finalBalance: 1300, materialCost: 100, realResult: 1200, workedDays: 3 },
     };
     const period = offset => monthOf(new Date(year, month - 1 + offset, 1));
     const at = ({ year, month }) => (year === 2026 ? totals[month] : undefined) ?? { gross: null, realResult: null, workedDays: 0 };
@@ -70,7 +70,7 @@ function dashboard(query) {
     const status = year === 2026 && month === 10 ? 'IN_PROGRESS' : year < 2026 || year === 2026 && month < 10 ? 'CLOSED' : 'FUTURE';
     return {
         year, month, dentistId, today, status, current,
-        previous: { ...period(-1), ...at(period(-1)), lost: { value: 500 }, patients: { attended: 10 } },
+        previous: { ...period(-1), ...at(period(-1)), lost: { noShows: 4, cancellations: 4, value: 500 }, patients: { attended: 10 } },
         previousYear: { ...period(-12), gross: null, realResult: null },
         forecast: status === 'IN_PROGRESS' ? { averagePerDay: 483.33, remainingWorkDays: 2, projectedGross: 2416.66 } : null,
         lost: { noShows: 5, cancellations: 2, value: 455 },
@@ -228,6 +228,8 @@ function handle(db, method, path, query, body, user) {
     }
     if (path === '/dashboard/overview')
         return ok(dashboard(query));
+    if (path === '/dashboard/recall')
+        return ok({ total: 1, patients: [{ patientId: 3, name: 'Camila Duarte', phone: '11988880003', lastVisit: '2026-03-12', procedure: 'Limpeza' }] });
     if (path === '/inventory/products' && method === 'GET')
         return ok(db.products.filter(item => query.get('active') !== 'true' || item.active));
     if (path === '/inventory/products' && method === 'POST') {

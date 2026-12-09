@@ -63,7 +63,7 @@ components:
 
 **Conceito:** a clínica como uma conversa. Consultas são lidas como a lista de conversas do celular: iniciais, nome, horário e situação.
 
-**Direção aprovada:** "direção A · Conversa", aprovada pelo grupo em 28/10/2026, com a agenda em grade semanal exigida pelo grupo. Estudo em `../documentos/1_SPC/c_design/dental_flow_ap_clinic_SPC_frontend_identity_study.md`. Novo Painel aprovado em imagem pelo dono em 05/12/2026 (`design/propostas/painel/`).
+**Direção aprovada:** "direção A · Conversa", aprovada pelo grupo em 28/10/2026, com a agenda em grade semanal exigida pelo grupo. Estudo em `../documentos/1_SPC/c_design/dental_flow_ap_clinic_SPC_frontend_identity_study.md`. Novo Painel aprovado em imagem pelo dono em 05/12/2026 (`design/propostas/painel/`). Em 09/12/2026 o dono aprovou a divisão em **Painel** (atendimentos, pacientes e equipe: frase de abertura, três números com explicação, mapa de calor da agenda e atendimentos por dentista) e **Financeiro** (extrato "entrou − despesas e vales − material − taxas = sobrou", últimos seis meses, faturamento por dentista, convênios e procedimentos). As tarefas (pendências e quem chamar de volta) ficam na faixa "Para resolver" do Início. Imagens em `../documentos/0_Context/c_delivery/previas_painel/`.
 
 **Elemento-assinatura:** iniciais coloridas da pessoa (avatar redondo) e situação da consulta com cor, forma, ícone e texto.
 
@@ -95,7 +95,7 @@ Figtree, de 400 a 800. Títulos de tela com 1.875rem e peso 800; corpo com 1rem;
 
 ## Layout
 
-Área útil de até 1480px, com 32px de margem lateral no computador e 16px no celular (`--page-x`). Formulários centralizados. A Agenda semanal usa grade quando o espaço comporta os cartões e lista quando a área útil fica abaixo de 48 rem. O Painel usa duas colunas no computador e uma no celular. Em janelas de até 480px de altura, as barras principais acompanham a rolagem.
+Área útil de até 1480px, com 32px de margem lateral no computador e 16px no celular (`--page-x`). Formulários centralizados. A Agenda semanal usa grade quando o espaço comporta os cartões e lista quando a área útil fica abaixo de 48 rem. O Painel e o Financeiro usam duas colunas no computador e uma no celular. Em janelas de até 480px de altura, as barras principais acompanham a rolagem.
 
 ## Elevation & Depth
 

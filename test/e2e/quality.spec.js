@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
-const pages = ['/hoje', '/agenda', '/agenda/nova', '/pacientes', '/pacientes/1', '/pacientes/novo', '/clinica', '/clinica/dentistas', '/painel', '/estoque', '/estoque/materiais/1', '/mapa', '/mapa/novo'];
+const pages = ['/hoje', '/agenda', '/agenda/nova', '/pacientes', '/pacientes/1', '/pacientes/novo', '/clinica', '/clinica/dentistas', '/painel', '/financeiro', '/estoque', '/estoque/materiais/1', '/mapa', '/mapa/novo'];
 
 test('telas principais sem violações do axe, sem rolagem horizontal e sem erros de JavaScript', async ({ page }) => {
     test.setTimeout(120_000);

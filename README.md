@@ -7,12 +7,13 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 | Área | Acesso inicial | O que faz |
 | --- | --- | --- |
 | Entrar | — | Login por `POST /auth/login` (JWT). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
-| Hoje | Todos | Consultas do dia, próximo paciente e confirmações pendentes para quem pode consultar a Agenda. A tela também serve de entrada para contas sem Agenda. |
+| Hoje | Todos | Consultas do dia, próximo paciente e confirmações pendentes para quem pode consultar a Agenda. Para quem tem Painel, a faixa **Para resolver** reúne o que pede ação (materiais, mapas, cobranças de convênio, retornos, falha de cópia), conforme as permissões da conta. A tela também serve de entrada para contas sem Agenda. |
 | Agenda | Todos | Semana em grade no computador e lista em espaços estreitos ou com texto ampliado. Dia, 3 dias e mês. A API bloqueia sobreposições e devolve o período em uma chamada. |
 | Pacientes | Todos | Busca e filtros por coluna, cadastro e ficha com histórico de consultas, inativação e reativação. Pagamentos dos mapas do dia exigem permissão específica. |
 | Clínica | Dentista | Dados da clínica e listas filtráveis de dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa, reativa e ajusta permissões individuais. |
 | Conta | Todos | Configurações no menu do perfil. Ajusta texto de 100% a 150% (para mais, orienta usar o zoom do navegador), seleciona Claro, Escuro ou Alto contraste, ativa o atalho do VLibras e abre a troca da própria senha. |
-| Painel | Dentista | Previsão de fechamento, quatro indicadores, tendência mensal, pagamentos e pacientes para retorno. Quem também pode consultar Convênios vê comprovantes pendentes, glosas em aberto, perda confirmada e os itens prioritários do mês. |
+| Painel | Dentista | Atendimentos do mês em frase e três números comparados ao mês anterior, pacientes novos e que voltaram, equipe por dentista, mapa de calor de dia × horário e procedimentos mais feitos. Só mostra o que a API fornece. |
+| Financeiro | Dentista | Extrato do mês (recebido, taxas de cartão, despesas e vales, saldo), tendência dos últimos seis meses com tabela, recebido por dentista e a linha de convênios para quem também pode consultar Convênios. |
 | Convênios | Dentista | Fila mensal de cobranças de atendimentos em mapas fechados. Filtros por operadora e situação, registro de comprovantes, envio, retorno, recurso e recuperação com histórico por cobrança. |
 | Mapa do dia | Dentista vinculado | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção. Fechamento após conferência. Lista mensal com filtros de data, pacientes, saldo e situação. |
 | Estoque | Dentista | Materiais com entrada, saída e ajuste de saldo e equipamentos com custo por uso. Listas e histórico de movimentações com filtros por coluna. |
@@ -69,6 +70,8 @@ npm run coverage       # unitários + E2E com cobertura de todo o src/ (piso de 
 npm run coverage:unit  # apenas unitários, modelos, repositórios e componentes sem navegador (piso de 50%); relatório em coverage/unitarios/index.html
 $env:E2E_REAL_API = '1'; npx playwright test real_api.spec.js --project=desktop   # contra a API local
 ```
+
+**Vídeo do fluxo principal.** `test/e2e/fluxo_principal.spec.js` cobre o fluxo principal (Recepção cadastra a paciente, agenda e confirma; a dentista inicia e conclui o atendimento) e roda na suíte normal em cerca de 10 s. Com `VIDEO_DEMO=1`, o mesmo teste anda em ritmo de apresentação, com legenda da persona e do passo, destaque no próximo clique e a logo no fim. `npm run video:fluxo [-- saida.mp4]` grava e converte para MP4 (cerca de 36 s, 1280 × 720) usando o Edge, porque o ffmpeg do Playwright só gera WebM. A versão entregue fica em `documentos/0_Context/c_delivery/video_fluxo_principal/`.
 
 `test/e2e/phase7.spec.js` cobre os três fluxos da Fase 7 no desktop e no celular com API simulada. `test/e2e/phase7_real.spec.js` repete os fluxos contra uma stack descartável e usa `E2E_ADMIN_LOGIN` e `E2E_ADMIN_PASSWORD` no cenário administrativo. A matriz de UAT e as evidências estão em `documentos/1_SPC/d_quality/`.
 
