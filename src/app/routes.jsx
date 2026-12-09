@@ -10,6 +10,8 @@ const inventory = () => import('../feature/inventory/view/inventory_view.jsx');
 const dailyMap = () => import('../feature/daily_map/view/daily_map_view.jsx');
 const insurance = () => import('../feature/insurance_claim/view/insurance_claim_view.jsx');
 const appointment = () => import('../feature/agenda/view/appointment_form_view.jsx');
+const dentistArea = () => import('../feature/clinic/view/dentist_area_view.jsx');
+const clinics = () => import('../feature/clinic/view/managed_clinics_view.jsx');
 
 function screen(path, load, name, permission) {
     const Screen = lazy(() => load().then(module => ({ default: module[name] })));
@@ -39,7 +41,13 @@ export const router = createHashRouter([
                 screen('clinica/editar', clinic, 'ClinicFormPage', permissions.clinicEdit),
                 screen('clinica/dentistas', clinic, 'DentistListPage', permissions.clinicRead),
                 screen('clinica/dentistas/novo', clinic, 'DentistFormPage', permissions.dentistCreate),
+                screen('clinica/dentistas/:id', dentistArea, 'DentistAreaPage'),
                 screen('clinica/dentistas/:id/editar', clinic, 'DentistFormPage', permissions.dentistEdit),
+                screen('minha-agenda', dentistArea, 'DentistAreaPage'),
+                screen('clinicas', clinics, 'ManagedClinicsPage'),
+                screen('clinicas/nova', clinics, 'CreateClinicPage'),
+                screen('clinicas/:id/acessos', clinics, 'ClinicMembershipsPage'),
+                screen('administracao', () => import('../feature/system/view/system_view.jsx'), 'SystemPage'),
                 screen('clinica/procedimentos', clinic, 'ProcedureListPage', permissions.clinicRead),
                 screen('clinica/procedimentos/novo', clinic, 'ProcedureFormPage', permissions.procedureCreate),
                 screen('clinica/procedimentos/:id/editar', clinic, 'ProcedureFormPage', permissions.procedureEdit),

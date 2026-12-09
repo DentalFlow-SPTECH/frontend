@@ -34,7 +34,8 @@ export function TimeGrid({ columns, from, to, hourHeight = 80, now, onSelect, on
         if (!onCreate || event.target !== event.currentTarget)
             return null;
         const minutes = slotFromOffset(event.nativeEvent.offsetY, hourHeight, from);
-        return minutes < to && canScheduleAt(column, minutes, now?.minutes ?? 0) ? minutes : null;
+        const available = !column.availability || column.availability.some(slot => slot.free && slot.start <= minutes && minutes + 15 <= slot.end);
+        return available && minutes < to && canScheduleAt(column, minutes, now?.minutes ?? 0) ? minutes : null;
     }
     function hover(event, column) {
         const minutes = slotAt(event, column);
@@ -63,6 +64,11 @@ export function TimeGrid({ columns, from, to, hourHeight = 80, now, onSelect, on
                     className={`${styles.column} ${column.isToday ? styles.todayColumn : ''} ${column.empty ? styles.closed : ''} ${ghost?.key === column.key ? styles.creating : ''}`}
                     onMouseMove={event => hover(event, column)} onMouseLeave={() => setGhost(null)} onClick={event => create(event, column)}>
                     {column.empty && <span className={styles.closedText}>Sem consultas</span>}
+                    {column.availability?.filter(slot => !slot.free).map(slot => <span key={slot.start} className={styles.unavailable}
+                        style={{ top: (slot.start - from) / 60 * hourHeight, height: (slot.end - slot.start) / 60 * hourHeight }}>
+                        {slot.end - slot.start >= 30 && slot.label}</span>)}
+                    {column.availability?.filter(slot => slot.free).map(slot => <span key={slot.start} className={styles.freeLabel} aria-hidden="true"
+                        style={{ top: (slot.start - from) / 60 * hourHeight }}>Livre {clock(slot.start)}</span>)}
                     {ghost?.key === column.key && <span className={styles.ghost} aria-hidden="true"
                         style={{ top: (ghost.minutes - from) / 60 * hourHeight + 1.5, height: ghostMinutes / 60 * hourHeight - 3 }}>
                         <Plus/>{clock(ghost.minutes)} · Agendar
@@ -89,6 +95,12 @@ export function TimeGrid({ columns, from, to, hourHeight = 80, now, onSelect, on
                         </button>
                     </li>)}
                 </ul> : <p>Sem consultas</p>}
+                {column.availability?.length > 0 && <ul className={styles.availabilityList}>
+                    {column.availability.map(slot => <li key={slot.start}>{slot.free && onCreate
+                        ? <button type="button" className={styles.periodItem} onClick={() => onCreate({ date: column.date, minutes: slot.start, dentistId: column.dentistId })}>
+                            {`Agendar às ${clock(slot.start)} · livre até ${clock(slot.end)}`}</button>
+                        : <span>{`${clock(slot.start)}–${clock(slot.end)} · ${slot.label ?? 'Livre'}`}</span>}</li>)}
+                </ul>}
             </section>)}
         </div>
     </div>;

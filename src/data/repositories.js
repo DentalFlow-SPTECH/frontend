@@ -22,5 +22,6 @@ export function createRepositories(api, session, cep = createCepApi()) {
         inventory: createInventoryRepository(context),
         dailyMap: createDailyMapRepository(context),
         insuranceClaim: createInsuranceClaimRepository(context),
+        system: api.system,
     };
 }

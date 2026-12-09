@@ -59,6 +59,10 @@ export function createHttpClient({ session, onUnauthorized, baseURL = apiBaseUrl
     http.interceptors.request.use(async config => {
         if (config.skipAuth || !session)
             return config;
+        if (!config.retried)
+            config.clinicScope = config.globalScope ? null : config.clinicScopeOverride ?? session.clinicHeader?.();
+        if (config.clinicScope != null)
+            config.headers['X-Clinic-Id'] = String(config.clinicScope);
         if (!session.accessToken() && session.canRenew()) {
             try {
                 await http.renewSession();
@@ -76,7 +80,7 @@ export function createHttpClient({ session, onUnauthorized, baseURL = apiBaseUrl
             config.headers.Authorization = `Bearer ${token}`;
         return config;
     });
-    http.interceptors.response.use(response => response.data?.data, async error => {
+    http.interceptors.response.use(response => response.config.responseType === 'blob' ? response.data : response.data?.data, async error => {
         const apiError = toApiError(error);
         const config = error?.config;
         if (apiError.status !== 401 || !config || config.skipAuth || config.signingIn)

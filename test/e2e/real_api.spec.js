@@ -65,11 +65,16 @@ test('recepção agenda e dá baixa, e a dentista fecha o mapa com o atendimento
 test('dentista vê o painel e o mapa do dia vindos da API', async ({ page, isMobile }) => {
     test.skip(isMobile, 'um fluxo completo basta para a integração');
     await signIn(page, 'ana');
+    const response = page.waitForResponse(result => result.ok() && /\/dashboard\/overview\?/.test(result.url())
+        && new URL(result.url()).searchParams.get('month') === '10');
     await page.goto('./#/painel?mes=2026-10');
+    const { data } = await (await response).json();
+    expect(data.current.workedDays).toBeGreaterThan(0);
+    const amount = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(data.current.realResult);
     await expect(page.getByRole('heading', { name: 'Painel de outubro' })).toBeVisible();
     const indicators = page.getByLabel('Indicadores de outubro');
     await expect(indicators.getByText('Resultado real', { exact: true })).toBeVisible();
-    await expect(indicators.getByText('R$ 26.445,50', { exact: true })).toBeVisible();
+    await expect(indicators.getByText(amount, { exact: true })).toBeVisible();
     await page.goto('./#/mapa');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mapa do dia');
     await page.goto('./#/estoque');
@@ -92,11 +97,37 @@ test('a conta salva e recupera as preferências no sistema com MySQL', async ({ 
 test('dentista acompanha uma glosa parcial desde os comprovantes até o saldo encerrado', async ({ page, isMobile }) => {
     test.skip(isMobile, 'um fluxo com MySQL basta para a integração');
     test.setTimeout(90_000);
+    // Cada execução cria um atendimento próprio em mapa fechado, pois a carga pode já ter cobrado os atendimentos dela.
+    const session = await page.request.post('/dentalflow-api/v1/auth/login', {
+        data: { login: 'ana', password: process.env.E2E_PASSWORD ?? 'senha123' },
+    });
+    expect(session.ok()).toBeTruthy();
+    const { data: auth } = await session.json();
+    const headers = { Authorization: `Bearer ${auth.accessToken}` };
+    async function call(method, path, data) {
+        const response = await page.request.fetch(`/dentalflow-api/v1${path}`, { method, headers, data });
+        expect(response.ok(), `${method} ${path} retornou ${response.status()}`).toBeTruthy();
+        return (await response.json()).data;
+    }
+    const month = '2026-07';
+    const [patients, procedures, maps] = await Promise.all([
+        call('GET', `/patient?clinicId=${auth.user.clinicId}`),
+        call('GET', `/procedure?clinicId=${auth.user.clinicId}`),
+        call('GET', `/daily-map?start=${month}-01&end=${month}-31`),
+    ]);
+    const dates = new Set(maps.map(map => map.date));
+    const date = Array.from({ length: 31 }, (_, index) => `${month}-${String(index + 1).padStart(2, '0')}`).find(day => !dates.has(day));
+    expect(date).toBeTruthy();
+    const map = await call('POST', '/daily-map', { date, visits: [{ patientId: patients[0].id, patientName: patients[0].name,
+        procedureId: procedures[0].id, lineNumber: 1, entryTime: '09:00', exitTime: '09:30',
+        paymentCode: 'CONVENIO', type: 'CLINICO', value: 400, checked: true }] });
+    await call('PATCH', `/daily-map/${map.id}/close`);
     await signIn(page, 'ana');
-    await page.goto('./#/convenios/novo?mes=2026-10');
+    await page.goto(`./#/convenios/novo?mes=${month}&mapa=${map.id}`);
     const combobox = page.getByRole('combobox', { name: 'Atendimento de convênio' });
     await expect(combobox).toBeEnabled();
     await combobox.click();
+    await expect(page.getByRole('option').first()).toBeVisible();
     await page.getByRole('option').first().click();
     const procedureField = page.getByLabel('Procedimento realizado');
     if (await procedureField.isVisible())
@@ -139,7 +170,7 @@ test('dentista acompanha uma glosa parcial desde os comprovantes até o saldo en
     await expect(page.getByText('Perda confirmada', { exact: true }).first()).toBeVisible();
     await page.reload();
     await expect(page.getByText('Saldo recusado no retorno final.')).toBeVisible();
-    await page.goto('./#/painel?mes=2026-10');
+    await page.goto(`./#/painel?mes=${month}`);
     const loss = page.getByText('Perda confirmada', { exact: true }).locator('..');
     await expect(loss.getByText(/R\$\s*[\d.]*[1-9][\d.]*,\d\d/)).toBeVisible();
 });

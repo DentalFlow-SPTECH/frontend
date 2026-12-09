@@ -84,8 +84,9 @@ function Indicators({ overview }) {
     </dl>;
 }
 
-function PendingActions({ items }) {
+function PendingActions({ items, backupFailed }) {
     return <Card title="Precisa da sua atenção" className={styles.card}>
+        {backupFailed && <Alert tone="warning" title="Cópia de segurança pendente">A cópia de ontem não foi concluída. Avise a equipe técnica.</Alert>}
         {items.length ? <ul className={styles.rows}>{items.map(item => {
             const Icon = pendingIcons[item.type];
             return <li key={item.type} className={styles.actionRow}>
@@ -93,7 +94,7 @@ function PendingActions({ items }) {
                 <span className={styles.rowText}><strong>{item.title}</strong>{item.detail && <small>{item.detail}</small>}</span>
                 <ButtonLink to={item.to} className={styles.action} variant="secondary">{item.action}</ButtonLink>
             </li>;
-        })}</ul> : <p className={styles.note}>Nenhuma pendência para resolver.</p>}
+        })}</ul> : !backupFailed && <p className={styles.note}>Nenhuma pendência para resolver.</p>}
     </Card>;
 }
 
@@ -117,7 +118,7 @@ export function DashboardPage() {
             {vm.canSeeClaims && <InsuranceClaimOverview query={vm.claims} month={vm.selectedMonth} dentistId={vm.dentistId}/>}
             <div className={styles.primaryGrid}>
                 <OverviewTrend overview={vm.overview}/>
-                <PendingActions items={vm.pending}/>
+                <PendingActions items={vm.pending} backupFailed={vm.backupFailed}/>
             </div>
             <div className={styles.evenGrid}>
                 <DentistTable rows={vm.overview.dentists}/>

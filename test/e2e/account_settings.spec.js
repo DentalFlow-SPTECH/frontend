@@ -18,14 +18,15 @@ test('Início fica fixo e os grupos funcionam com e sem os rótulos no menu late
     await expect(home).toHaveAttribute('aria-current', 'page');
     await treatment.press('Enter');
     await expect(treatment).toHaveAttribute('aria-expanded', 'false');
-    await expect(nav.getByRole('link', { name: 'Agenda' })).toBeHidden();
+    await expect(nav.getByRole('link', { name: 'Agenda', exact: true })).toBeHidden();
+    await expect(nav.getByRole('link', { name: 'Minha agenda', exact: true })).toBeHidden();
     await expect(nav.getByRole('link', { name: 'Painel' })).toBeVisible();
     await page.getByRole('button', { name: 'Recolher menu lateral' }).click();
     await expect(home.locator('span')).toBeHidden();
     await management.press('Space');
     await expect(nav.getByRole('link', { name: 'Painel' })).toBeHidden();
     await treatment.press('Enter');
-    await nav.getByRole('link', { name: 'Agenda' }).click();
+    await nav.getByRole('link', { name: 'Agenda', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible();
     await expect(home).toBeVisible();
     await page.getByRole('button', { name: 'Expandir menu lateral' }).click();

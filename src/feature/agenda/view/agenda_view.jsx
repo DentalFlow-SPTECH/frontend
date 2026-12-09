@@ -19,6 +19,7 @@ export function AgendaPage() {
                 </div>
                 <Segmented label="Visão da agenda" options={vm.viewOptions} value={vm.view} onChange={vm.setView}/>
                 {vm.actions.canCreate && <ButtonLink to={vm.newLink} icon={Plus}>Agendar consulta</ButtonLink>}
+                {vm.dentistAreaLink && <ButtonLink to={vm.dentistAreaLink} variant="secondary" icon={Stethoscope}>Área do dentista</ButtonLink>}
             </>}/>
         <div className={styles.filters}>
             <Chips label="Filtrar por dentista" options={vm.dentistOptions} value={vm.dentistId} onChange={vm.setDentist} wrap/>

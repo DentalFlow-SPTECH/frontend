@@ -63,7 +63,12 @@ jobs:
         working-directory: infra
         env:
           JWT_SECRET: segredo-somente-do-ci-com-mais-de-32-caracteres
-        run: docker compose -p dentalflow-ci -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
+          DENTALFLOW_ADMIN_LOGIN: qa.fase7
+        run: |
+          export DENTALFLOW_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DENTALFLOW_ADMIN_PASSWORD"
+          echo "DENTALFLOW_ADMIN_PASSWORD=$DENTALFLOW_ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          docker compose -p dentalflow-ci -f docker-compose.yml -f docker-compose.build.yml up -d --build --wait
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
@@ -78,7 +83,7 @@ jobs:
         env:
           E2E_REAL_API: '1'
           TEST_BASE_URL: http://localhost:5180/
-        run: npx playwright test test/e2e/real_api.spec.js
+        run: E2E_ADMIN_PASSWORD="$DENTALFLOW_ADMIN_PASSWORD" npx playwright test test/e2e/real_api.spec.js test/e2e/phase7_real.spec.js
       - name: Logs dos containers em caso de falha
         if: failure()
         working-directory: infra

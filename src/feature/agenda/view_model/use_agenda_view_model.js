@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useRepository } from '../../../app/app_provider.jsx';
+import { useAuth, useRepository } from '../../../app/app_provider.jsx';
 import { useQuery } from '../../../component/use_query.js';
 import { useMediaQuery, useNow } from '../../../component/use_media_query.js';
 import { addDays, clock, dateLong, dayOfMonth, firstName, isoDate, monthName, parseDate, rangeLabel, weekdayShort } from '../../../component/format.js';
@@ -11,6 +11,7 @@ const views = ['dia', '3dias', 'semana', 'mes'];
 // Estado da agenda na URL (?ver=&data=&dentista=&consulta=), para voltar ao mesmo lugar e compartilhar o link.
 export function useAgendaViewModel() {
     const repository = useRepository('agenda');
+    const { user } = useAuth();
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const wide = useMediaQuery('(min-width: 900px)');
@@ -80,6 +81,9 @@ export function useAgendaViewModel() {
     return {
         wide, view, date, today, dentistId, title, loading: query.loading, firstLoad: query.firstLoad, error: query.error, reload: query.reload,
         total: visible.length,
+        dentistAreaLink: dentistId && dentists.some(dentist => String(dentist.id) === dentistId)
+            && (user?.accessLevel === 'RECEPCIONISTA' || user?.clinicOwner || String(user?.dentistId) === dentistId)
+            ? `/clinica/dentistas/${dentistId}` : null,
         viewOptions: wide ? [{ value: 'dia', label: 'Dia' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mês' }] : [{ value: 'dia', label: 'Dia' }, { value: '3dias', label: '3 dias' }, { value: 'mes', label: 'Mês' }],
         dentistOptions: [{ value: '', label: 'Todos', count: all.length }, ...dentists.map(dentist => ({ value: String(dentist.id), label: firstName(dentist.name), avatar: dentist.name, count: all.filter(item => item.dentistId === dentist.id).length }))],
         columns, byDentist, hours, now: { minutes: nowMinutes }, next, nextLabel: next ? minutesUntil(next, nowMinutes) : '', selected, actions,

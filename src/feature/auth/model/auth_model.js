@@ -1,5 +1,5 @@
 export const isDentist = user => user?.accessLevel === 'DENTISTA';
-export const roleLabel = accessLevel => (accessLevel === 'DENTISTA' ? 'Dentista' : 'Recepção');
+export const roleLabel = accessLevel => ({ DENTISTA: 'Dentista', RECEPCIONISTA: 'Recepção', ADMIN: 'Administrador do sistema' })[accessLevel] ?? 'Recepção';
 
 export function validateLogin({ login, password }) {
     const errors = {};

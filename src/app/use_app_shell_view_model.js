@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Building2, CalendarDays, ChartColumn, ClipboardList, Package, Receipt, Sun, Users } from 'lucide-react';
 import { useAuth, useRepository } from './app_provider.jsx';
 import { roleLabel } from '../feature/auth/model/auth_model.js';
@@ -17,13 +17,23 @@ const navigation = [
 ];
 
 export function useAppShellViewModel() {
-    const { user } = useAuth();
+    const { user, clinicSelection } = useAuth();
     const repository = useRepository('auth');
     const navigate = useNavigate();
+    const location = useLocation();
     const [moreOpen, setMoreOpen] = useState(false);
     const items = navigation.filter(item => !item.permission || can(user, item.permission));
+    if (user.dentistId && user.accessLevel === 'DENTISTA' && can(user, permissions.agendaRead) && clinicSelection !== 'all')
+        items.push({ to: '/minha-agenda', label: 'Minha agenda', icon: CalendarDays, attendance: true, hint: 'Jornada e desempenho' });
     if (can(user, permissions.manageUsers) && !can(user, permissions.clinicRead))
         items.push({ to: '/clinica/usuarios', label: 'Acessos', icon: Users, hint: 'Usuários e permissões da clínica' });
+    const clinics = user.clinics ?? [];
+    const showAll = clinics.filter(clinic => clinic.owner).length > 1;
+    const selected = location.state?.dentalFlowClinic;
+    useLayoutEffect(() => {
+        if (selected != null)
+            repository.selectClinic(selected);
+    }, [location.key, selected, repository]);
     // Inatividade: cada toque ou tecla renova a sessão; após 30 min sem uso, o próximo toque
     // (ou a checagem periódica) encerra e a proteção de rota leva a Entrar com o aviso.
     useEffect(() => {
@@ -44,8 +54,16 @@ export function useAppShellViewModel() {
     }, [repository]);
     return {
         user,
+        clinics, showAll, clinicSelection,
+        changeClinic(id) {
+            if (id !== clinicSelection) {
+                const first = location.pathname.split('/')[1] || 'hoje';
+                navigate(`/${first}`, { replace: true, state: { dentalFlowClinic: id } });
+            }
+        },
         role: roleLabel(user?.accessLevel),
         tabs: items.filter(item => item.tab),
+        attendance: items.filter(item => item.tab || item.attendance),
         more: items.filter(item => !item.tab),
         moreOpen,
         setMoreOpen,

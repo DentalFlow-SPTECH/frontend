@@ -29,7 +29,7 @@ function NavigationGroup({ id, label, icon: Icon, items, compact }) {
 
 const home = { to: '/hoje', label: 'Início', icon: House };
 
-export function DesktopSidebar({ tabs, management, brand, account }) {
+export function DesktopSidebar({ tabs, management, brand, account, clinicControl }) {
     const [compact, setCompact] = useState(false);
     const SidebarIcon = compact ? PanelLeftOpen : PanelLeftClose;
     const toggleLabel = compact ? 'Expandir menu lateral' : 'Recolher menu lateral';
@@ -44,6 +44,7 @@ export function DesktopSidebar({ tabs, management, brand, account }) {
         <nav className={styles.nav} id="navegacao-lateral" aria-label="Navegação principal">
             <div className={styles.home}><Destination item={home} compact={compact}/></div>
             <div className={styles.groups}>
+                {clinicControl?.(compact)}
                 <NavigationGroup id="menu-atendimento" label="Atendimento" icon={Stethoscope}
                     items={tabs.filter(item => item.to !== home.to)} compact={compact}/>
                 <NavigationGroup id="menu-gestao" label="Gestão" icon={BriefcaseBusiness} items={management} compact={compact}/>

@@ -27,6 +27,7 @@ export function ClinicPage() {
                 <HubLink to="/clinica/dentistas" icon={Stethoscope} title="Dentistas" detail={`${dentists.length} ${dentists.length === 1 ? 'cadastrado' : 'cadastrados'}`}/>
                 <HubLink to="/clinica/procedimentos" icon={ClipboardList} title="Procedimentos" detail={`${procedures.length} com preço e duração`}/>
                 {vm.canManageUsers && <HubLink to="/clinica/usuarios" icon={UserCog} title="Acessos da clínica" detail="Usuários da recepção e dos dentistas"/>}
+                {vm.canManageClinics && <HubLink to="/clinicas" icon={Building2} title="Minhas clínicas" detail="Cadastro e vínculos de acesso"/>}
             </nav>
         </div>
     </>;
@@ -45,7 +46,8 @@ export function DentistListPage() {
             <span className={styles.itemText}><b>{item.name}</b><small>{[item.specialty, item.cro].filter(Boolean).join(' · ')}</small></span>
             <span className={styles.itemMeta}>{item.phone && <><span className="sr-only">Celular: </span>{maskPhone(item.phone)}</>}</span>
         </>}
-        editTo={item => `/clinica/dentistas/${item.id}/editar`}/>;
+        editTo={item => `/clinica/dentistas/${item.id}/editar`}
+        extra={item => vm.canOpenDentist(item) && <ButtonLink to={`/clinica/dentistas/${item.id}`} variant="secondary" aria-label={`Abrir área de ${item.name}`}>Abrir área</ButtonLink>}/>;
 }
 
 export function ProcedureListPage() {
@@ -60,7 +62,7 @@ export function ProcedureListPage() {
         editTo={item => `/clinica/procedimentos/${item.id}/editar`}/>;
 }
 
-function CatalogPage({ vm, title, back, newTo, newLabel, searchLabel, emptyIcon, columns, noun, renderItem, editTo }) {
+function CatalogPage({ vm, title, back, newTo, newLabel, searchLabel, emptyIcon, columns, noun, renderItem, editTo, extra }) {
     return <>
         <PageHeader title={title} subtitle={vm.loading ? 'Carregando…' : `${vm.total} ${vm.total === 1 ? 'cadastrado' : 'cadastrados'}`} back={{ to: back, label: 'Clínica' }}
             actions={vm.canCreate && <ButtonLink to={newTo} icon={Plus}>{newLabel}</ButtonLink>}/>
@@ -73,10 +75,11 @@ function CatalogPage({ vm, title, back, newTo, newLabel, searchLabel, emptyIcon,
                 {!vm.items.length ? <EmptyState icon={emptyIcon} title="Nada encontrado"
                     action={vm.columns.active && <Button variant="secondary" onClick={vm.columns.clear}>Limpar filtros de coluna</Button>}/>
                     : <ul className={styles.itemList}>
-                    {vm.items.map(item => <li key={item.id}>
+                    {vm.items.map(item => <li key={item.id} className={extra ? styles.itemWithActions : undefined}>
                         {vm.canEdit
                             ? <Link to={editTo(item)} className={styles.item}>{renderItem(item)}<Pencil aria-hidden="true" className={styles.itemAction}/><span className="sr-only">Editar</span></Link>
                             : <div className={styles.item}>{renderItem(item)}</div>}
+                        {extra?.(item)}
                     </li>)}
                 </ul>}
             </div></Paginated>}
@@ -90,9 +93,10 @@ function FormShell({ children, ...props }) {
 
 const bind = (vm, field, props = {}) => <Input value={vm.form[field]} onChange={event => vm.change(field, event.target.value)} {...props}/>;
 
-export function ClinicFormPage() {
-    const vm = useClinicFormViewModel();
-    return <FormPage title="Dados da clínica" back={{ to: '/clinica', label: 'Clínica' }} vm={vm} submitLabel="Salvar dados">
+export function ClinicFormPage({ creating = false }) {
+    const vm = useClinicFormViewModel(creating);
+    return <FormPage title={creating ? 'Nova clínica' : 'Dados da clínica'} back={creating ? { to: '/clinicas', label: 'Minhas clínicas' } : { to: '/clinica', label: 'Clínica' }} vm={vm}
+        submitLabel={creating ? 'Cadastrar clínica' : 'Salvar dados'}>
         {vm.form && <>
             <Card title={<span className={styles.sectionTitle}><Building2 aria-hidden="true"/>Clínica</span>}>
                 <FormGrid>

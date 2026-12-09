@@ -4,5 +4,6 @@ export function createDashboardRepository({ api, lookups }) {
         overview: ({ year, month, dentistId }) => api.dashboard.overview({ year, month, dentistId: dentistId || undefined }),
         recall: (offset, limit) => api.dashboard.recall({ offset, limit }),
         dentists: () => lookups.dentists(),
+        backupStatus: () => api.dashboard.backupStatus(),
     };
 }

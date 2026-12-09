@@ -77,3 +77,23 @@
   .grid { display: none; }
   .periodList { display: grid; gap: .75rem; }
 }
+.unavailable, .freeLabel {
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    color: var(--muted-foreground);
+    padding-inline: 0.35rem;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    overflow: hidden;
+}
+.unavailable {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    background: repeating-linear-gradient(135deg, var(--muted) 0 6px, var(--card) 6px 12px);
+    border-block: 1px solid var(--border);
+}
+.freeLabel { text-align: center; }
+.availabilityList { font-size: 0.875rem; color: var(--muted-foreground); }
+.availabilityList li { padding-block: 0.25rem; }

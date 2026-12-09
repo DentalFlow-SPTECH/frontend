@@ -16,6 +16,9 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 | Convênios | Dentista | Fila mensal de cobranças de atendimentos em mapas fechados. Filtros por operadora e situação, registro de comprovantes, envio, retorno, recurso e recuperação com histórico por cobrança. |
 | Mapa do dia | Dentista vinculado | Lançamento com as consultas do dia sugeridas, vales, despesas, descontos e produção. Fechamento após conferência. Lista mensal com filtros de data, pacientes, saldo e situação. |
 | Estoque | Dentista | Materiais com entrada, saída e ajuste de saldo e equipamentos com custo por uso. Listas e histórico de movimentações com filtros por coluna. |
+| Área do dentista | Dentista, proprietária e recepção | Agenda semanal com disponibilidade, jornada e bloqueios. A proprietária abre pelo cadastro de dentistas, o profissional acessa **Minha agenda** e a recepção seleciona um dentista na Agenda para consultar horários. Desempenho exige perfil Dentista e permissão do Painel. |
+| Minhas clínicas | Proprietária | Cadastro de outra unidade e acesso de pessoas já cadastradas nas unidades administradas. Com duas unidades, o menu oferece troca de clínica e **Todas as clínicas** consolida Painel e Convênios. |
+| Administração do sistema | Administrador do sistema | Saúde, tempo de resposta e erros, cópias, auditoria e encerramento de sessões. Login técnico abre uma área própria. |
 
 O perfil define as permissões iniciais da conta. Em **Clínica → Acessos da clínica → Permissões**, um dentista pode conceder ou retirar consulta, criação, edição e ações específicas em outra conta. O menu, os botões e as rotas usam as permissões efetivas retornadas pelo servidor. Alterar permissões encerra as sessões da conta afetada.
 
@@ -38,6 +41,7 @@ Orçamentos, Caixa, Relatórios e auditoria da demonstração anterior saíram d
 - `src/feature/<módulo>/{model,repository,view_model,view}`: Models puros, Repositories sobre a API, ViewModels como hooks e Views em JSX. O ESLint verifica essas fronteiras.
 - `src/component/ui/`: componentes no padrão do shadcn/ui (código no projeto, `variant`/`size`, primitivos Radix), estilizados com CSS Modules e tokens da direção A em `src/style/tokens.css`. Ícones: `lucide-react`. Fonte: Figtree via `@fontsource`.
 - A sessão autenticada fornece `clinicId` e as permissões efetivas. As telas tratam 401 com retorno a Entrar e mostram a página de acesso restrito em rotas protegidas.
+- A seleção da clínica ativa permanece na memória da aba. A API valida o cabeçalho `X-Clinic-Id` em cada operação fora da clínica de origem e a interface recarrega dados ao trocar de unidade. A visão consolidada é de leitura e pede uma unidade ao entrar nas telas operacionais.
 - `GET /auth/preferences` recupera as preferências ao entrar ou recarregar. `PUT /auth/preferences` grava as alterações da conta pelo token de acesso. Se o servidor rejeita uma alteração, a tela volta ao valor anterior e exibe o erro.
 - O atalho do VLibras abre `public/libras/index.html` em um quadro com `sandbox="allow-scripts"`. O quadro contém textos fixos de orientação para a área atual e carrega o widget ao ser aberto. A política de conteúdo do aplicativo mantém scripts externos fora da tela principal. [CSP do widget oficial](https://vlibras.gov.br/doc/widget/installation/content-security-policy.html)
 
@@ -64,6 +68,8 @@ npm run coverage       # unitários + E2E com cobertura de todo o src/ (piso de 
 npm run coverage:unit  # apenas unitários, modelos, repositórios e componentes sem navegador (piso de 50%); relatório em coverage/unitarios/index.html
 $env:E2E_REAL_API = '1'; npx playwright test real_api.spec.js --project=desktop   # contra a API local
 ```
+
+`test/e2e/phase7.spec.js` cobre os três fluxos da Fase 7 no desktop e no celular com API simulada. `test/e2e/phase7_real.spec.js` repete os fluxos contra uma stack descartável e usa `E2E_ADMIN_LOGIN` e `E2E_ADMIN_PASSWORD` no cenário administrativo. A matriz de UAT e as evidências estão em `documentos/1_SPC/d_quality/`.
 
 Os testes E2E usam uma API falsa no navegador (`test/e2e/fake_api.js`) que segue o contrato do guia, com relógio fixo em 28/10/2026 09:40. `real_api.spec.js` só roda com `E2E_REAL_API=1` e cria registros novos a cada execução.
 

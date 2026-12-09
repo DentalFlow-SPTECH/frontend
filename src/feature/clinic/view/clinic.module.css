@@ -38,3 +38,4 @@ a.item:hover { background: var(--card-soft); }
   .itemPrice { grid-column: 2; grid-row: 2; margin-top: -6px; font-size: 0.9375rem; }
   div.item { grid-template-columns: 44px minmax(0, 1fr); }
 }
+.itemWithActions > a:not(:first-child) { margin: 0 0.75rem 0.65rem; width: fit-content; }

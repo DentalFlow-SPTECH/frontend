@@ -19,6 +19,7 @@ export function useDashboardViewModel() {
     const selectedMonth = monthKey(period);
     const query = useQuery('overview:' + selectedMonth + ':' + dentistId, () => repository.overview({ ...period, dentistId }));
     const lookup = useQuery('overview-dentists', () => repository.dentists());
+    const backup = useQuery(`backup-status:${user?.clinicId}`, () => user?.clinicOwner ? repository.backupStatus() : null);
     const canSeeClaims = can(user, permissions.claimRead);
     const claims = useQuery('overview-claims:' + [selectedMonth, dentistId, canSeeClaims].join(':'),
         () => canSeeClaims ? claimsRepository.summary({ ...period, dentistId: dentistId || undefined }) : null);
@@ -40,6 +41,7 @@ export function useDashboardViewModel() {
         periodLabel: monthName(period.month) + ' de ' + period.year,
         loading: query.loading, error: query.error, reload: query.reload,
         overview, claims, canSeeClaims, selectedMonth,
+        backupFailed: Boolean(backup.data?.failed),
         pending: overview ? pendingItems(overview.pending, dentistId).filter(item => can(user, pendingPermissions[item.type])) : [],
         canSeeMaps: can(user, permissions.mapRead),
         lastMonth: overview?.lastMonthWithData && monthKey(overview.lastMonthWithData) !== selectedMonth ? overview.lastMonthWithData : null,

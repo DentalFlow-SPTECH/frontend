@@ -96,7 +96,7 @@ function dashboard(query) {
 }
 
 const publicUser = user => ({ id: user.id, clinicId: user.clinicId, dentistId: user.dentistId, name: user.name, login: user.login, accessLevel: user.accessLevel,
-    ...(user.permissions && { permissions: user.permissions }) });
+    ...(user.permissions && { permissions: user.permissions }), ...(user.clinics && { clinics: user.clinics, clinicOwner: user.clinics[0]?.owner }) });
 
 // JWT falso com iat/exp de verdade (o cliente lê a duração do payload); a assinatura não é conferida.
 function issueSession(db, user) {
@@ -335,7 +335,8 @@ export async function useFakeApi(page, { clock = true } = {}) {
         const user = scheme === 'Bearer' ? db.tokens.get(token) : null;
         if (!user)
             return route.fulfill({ status: 401, body: '' });
-        const result = handle(db, request.method(), path, url.searchParams, body, user);
+        const result = db.extra?.({ method: request.method(), path, body, user, headers: request.headers(), query: url.searchParams })
+            ?? handle(db, request.method(), path, url.searchParams, body, user);
         await route.fulfill({ status: result.status, contentType: 'application/json', body: JSON.stringify(result.body) });
     });
     return db;

@@ -50,13 +50,27 @@ export function createSession({ storage = null, now = () => Date.now() } = {}) {
         write(null);
     let access = null;
     let lastActivity = valid ? saved.lastActivity : 0;
-    let state = { user: valid ? saved.user : null, notice: saved && !valid && !legacy ? idleNotice : '', reason: '', restored: valid };
+    let identity = valid ? saved.user : null;
+    let state = { user: identity, clinicSelection: identity?.clinicId, notice: saved && !valid && !legacy ? idleNotice : '', reason: '', restored: valid };
     const listeners = new Set();
     function publish(next) {
         state = { ...state, ...next };
         listeners.forEach(listener => listener());
     }
-    const persist = () => write({ user: state.user, lastActivity });
+    const persist = () => write({ user: identity, lastActivity });
+
+    function scopedUser(selection) {
+        const clinic = identity?.clinics?.find(item => item.id === selection);
+        return clinic ? { ...identity, clinicId: clinic.id, dentistId: clinic.dentistId, clinicOwner: clinic.owner, permissions: clinic.permissions } : identity;
+    }
+
+    function setIdentity(user, selection) {
+        identity = user;
+        const clinics = user.clinics ?? [];
+        const clinicSelection = selection === 'all' && clinics.filter(clinic => clinic.owner).length > 1
+            || clinics.some(clinic => clinic.id === selection) ? selection : user.clinicId;
+        return { user: scopedUser(clinicSelection), clinicSelection };
+    }
     function apply({ accessToken, user }) {
         access = { value: accessToken, expiresAt: now() + lifetimeOf(accessToken) };
         return user;
@@ -69,6 +83,17 @@ export function createSession({ storage = null, now = () => Date.now() } = {}) {
         },
         getSnapshot: () => state,
         user: () => state.user,
+        clinicHeader: () => state.clinicSelection !== 'all' && state.clinicSelection !== identity?.clinicId ? state.clinicSelection : null,
+        selectClinic(selection) {
+            if (identity)
+                publish(setIdentity(identity, selection));
+        },
+        updateUser(user) {
+            if (identity?.id === user.id) {
+                publish(setIdentity(user, state.clinicSelection));
+                persist();
+            }
+        },
         // Token atual, ou null se faltam menos de `margin` ms para vencer (aí o cliente HTTP renova antes).
         accessToken(margin = 30000) {
             return access && access.expiresAt - now() > margin ? access.value : null;
@@ -80,7 +105,7 @@ export function createSession({ storage = null, now = () => Date.now() } = {}) {
         start(data) {
             const user = apply(data);
             lastActivity = now();
-            publish({ user, notice: '', reason: '', restored: false });
+            publish({ ...setIdentity(user, user.clinicId), notice: '', reason: '', restored: false });
             persist();
         },
         // Token renovado em /auth/refresh: troca o token e atualiza os dados do usuário.
@@ -88,8 +113,8 @@ export function createSession({ storage = null, now = () => Date.now() } = {}) {
             if (!state.user)
                 return;
             const user = apply(data);
-            publish({ user, restored: false });
-            persist();
+            this.updateUser(user);
+            publish({ restored: false });
         },
         // Registra uso; grava no máximo a cada 15 s para não escrever a cada clique.
         touch() {
@@ -103,9 +128,10 @@ export function createSession({ storage = null, now = () => Date.now() } = {}) {
         },
         end(notice = '', reason = 'expired') {
             access = null;
+            identity = null;
             lastActivity = 0;
             write(null);
-            publish({ user: null, notice, reason, restored: false });
+            publish({ user: null, clinicSelection: undefined, notice, reason, restored: false });
         },
         expireForInactivity() {
             this.end(idleNotice);

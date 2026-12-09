@@ -16,6 +16,13 @@ export function createAuthRepository({ api, session, lookups }) {
         },
         preferences: () => api.auth.preferences(),
         updatePreferences: values => api.auth.updatePreferences(values),
+        selectClinic: id => session.selectClinic(id),
+        async refreshUser() {
+            const user = await api.auth.me();
+            lookups.invalidate();
+            session.updateUser(user);
+            return user;
+        },
         // Encerra na hora no navegador e avisa a API para revogar o cookie (sem esperar a resposta).
         signOut() {
             if (!session.getSnapshot().user)

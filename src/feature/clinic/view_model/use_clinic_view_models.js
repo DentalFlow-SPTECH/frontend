@@ -20,6 +20,7 @@ export function useClinicHubViewModel() {
     const query = useQuery('clinic-hub', () => Promise.all([repository.clinic(), repository.dentists(), repository.procedures()])
         .then(([clinic, dentists, procedures]) => ({ clinic, dentists, procedures })));
     return { canEdit: can(user, permissions.clinicEdit), canManageUsers: can(user, permissions.manageUsers),
+        canManageClinics: user.clinics?.some(clinic => clinic.owner),
         data: query.data, loading: query.firstLoad, error: query.error, reload: query.reload };
 }
 
@@ -54,6 +55,7 @@ export function useCatalogViewModel(kind) {
     return {
         canCreate: can(user, kind === 'dentists' ? permissions.dentistCreate : permissions.procedureCreate),
         canEdit: can(user, kind === 'dentists' ? permissions.dentistEdit : permissions.procedureEdit),
+        canOpenDentist: dentist => user.clinicOwner || user.dentistId === dentist.id || user.accessLevel === 'RECEPCIONISTA',
         items: pager.items, pager, columns, total: records.length, term,
         setTerm: value => { setTerm(value); pager.setPage(1); },
         loading: query.firstLoad, error: query.error, reload: query.reload,
@@ -112,13 +114,22 @@ function useEntityForm({ key, load, empty, fromEntity, validate, save, masks = {
     return { form: current, errors, failure, busy, change, patch, submit, loading: query.firstLoad, error: query.error, reload: query.reload, dirty, confirmation };
 }
 
-export function useClinicFormViewModel() {
+export function useClinicFormViewModel(creating = false) {
     const repository = useRepository('clinic');
+    const auth = useRepository('auth');
     const cep = useCepLookup(repository.findAddress);
     const vm = useEntityForm({
-        key: 'clinic-form', load: () => repository.clinic(), empty: emptyClinicForm, fromEntity: formFromClinic, validate: validateClinic,
-        save: form => repository.updateClinic(form), masks: { cnpj: maskCnpj, phone: maskPhone, zipCode: maskCep, state: value => value.toUpperCase().slice(0, 2) },
-        done: () => ({ message: 'Dados da clínica atualizados', to: '/clinica' }), apiField: message => (normalizeText(message).includes('cnpj') ? 'cnpj' : null),
+        key: creating ? 'clinic-form:new' : 'clinic-form', load: () => creating ? null : repository.clinic(), empty: emptyClinicForm, fromEntity: formFromClinic, validate: validateClinic,
+        async save(form) {
+            if (!creating)
+                return repository.updateClinic(form);
+            const saved = await repository.createClinic(form);
+            await auth.refreshUser().catch(() => {});
+            return saved;
+        },
+        masks: { cnpj: maskCnpj, phone: maskPhone, zipCode: maskCep, state: value => value.toUpperCase().slice(0, 2) },
+        done: () => creating ? { message: 'Clínica cadastrada', to: '/clinicas' } : { message: 'Dados da clínica atualizados', to: '/clinica' },
+        apiField: message => (normalizeText(message).includes('cnpj') ? 'cnpj' : null),
     });
     // Com o CEP completo, o ViaCEP preenche rua, bairro, cidade e UF; número e complemento ficam com a pessoa.
     const fillAddress = address => vm.patch(Object.fromEntries(Object.entries({ street: address.street, neighborhood: address.neighborhood, city: address.city, state: address.state }).filter(([, value]) => value)));
