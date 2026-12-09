@@ -61,6 +61,28 @@ test.describe('ajustes de uso', () => {
         await expect(page.getByLabel('Horário', { exact: true })).toHaveValue('15:00');
     });
 
+    test('Agenda devolve o foco à consulta ao fechar o painel com Esc', async ({ page, isMobile }) => {
+        await useFakeApi(page);
+        await signIn(page, 'carla', '/agenda?data=2026-10-29&ver=dia');
+        const agenda = page.getByRole('region', { name: /^Agenda:/ });
+        const appointment = agenda.getByRole('button', { name: /\d\d:\d\d às \d\d:\d\d/ }).first();
+        const dialog = page.getByRole('dialog', { name: 'Consulta', exact: true });
+        await appointment.press('Enter');
+        await expect(dialog.getByRole('button', { name: 'Fechar', exact: true })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(appointment).toBeFocused();
+
+        if (!isMobile) {
+            await appointment.press('Enter');
+            await expect(dialog).toBeVisible();
+            const filter = page.getByRole('group', { name: 'Filtrar por dentista' }).getByRole('button', { name: /^Todos/ });
+            await filter.click();
+            await expect(dialog).toBeHidden();
+            await expect(filter).toBeFocused();
+        }
+    });
+
     test('Hoje: o detalhe rola dentro do próprio painel e as etapas batem com o botão', async ({ page, isMobile }) => {
         test.skip(isMobile, 'o painel lateral é da tela larga');
         await page.setViewportSize({ width: 1440, height: 640 });

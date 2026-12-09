@@ -7,15 +7,26 @@ import styles from './overlay.module.css';
 
 // Painel lateral no computador e folha inferior no celular (padrão Uber/Google Maps), sobre Radix Dialog.
 // Não modal: o aviso com "Desfazer" e a grade da agenda continuam clicáveis com o painel aberto.
-const keepOpen = event => {
-    if (event.target instanceof Element && event.target.closest('[data-toast]'))
-        event.preventDefault();
-};
 export function Panel({ open, onOpenChange, title, description, children, footer }) {
+    const opener = useRef(null);
     return <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
         <Dialog.Portal>
             <div className={styles.backdrop} aria-hidden="true" onClick={() => onOpenChange(false)}/>
-            <Dialog.Content className={styles.panel} onInteractOutside={keepOpen}>
+            <Dialog.Content className={styles.panel}
+                onOpenAutoFocus={() => { opener.current = document.activeElement; }}
+                onCloseAutoFocus={event => {
+                    const target = opener.current;
+                    if (document.activeElement === document.body && target instanceof HTMLElement && target.isConnected) {
+                        event.preventDefault();
+                        target.focus({ preventScroll: true });
+                    }
+                }}
+                onInteractOutside={event => {
+                    if (event.target instanceof Element && event.target.closest('[data-toast]'))
+                        event.preventDefault();
+                    if (!event.defaultPrevented)
+                        opener.current = null;
+                }}>
                 <span className={styles.handle} aria-hidden="true"/>
                 <div className={styles.panelHead}>
                     <Dialog.Title className={styles.panelTitle}>{title}</Dialog.Title>
