@@ -43,9 +43,10 @@
 .detailTop { display: flex; gap: 16px; align-items: center; }
 .detailTop h2 { font-size: 1.4375rem; font-weight: 800; letter-spacing: -.4px; line-height: 1.15; }
 .detailTop p { color: var(--muted-foreground); font-size: 0.9375rem; margin-top: 3px; }
-.quick { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
-.quick > * { width: 100%; }
-.quickLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--foreground); font-weight: 600; font-size: 0.90625rem; text-decoration: none; }
+/* Mesma largura enquanto cabem; com pouco espaço ou texto ampliado, quebram linha e ocupam a largura toda. */
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick > * { flex: 1 1 6.25rem; width: auto; }
+.quickLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 14px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--foreground); font-weight: 600; font-size: 0.90625rem; text-decoration: none; }
 .quickLink svg { width: 17px; height: 17px; }
 .detailActions { display: flex; flex-direction: column; gap: 10px; }
 .moreActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
