@@ -1,0 +1,21 @@
+.sheet { display: grid; gap: 1rem; min-width: 0; }
+.muted { color: var(--muted-foreground); margin: 0; line-height: 1.45; }
+.subhead { font-size: 1rem; font-weight: 800; margin: 0 0 0.5rem; }
+.note { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0; padding: 0.75rem 0.9rem; border-radius: var(--radius); background: var(--warning-soft); color: var(--warning); font-weight: 600; }
+.note svg { flex: none; width: 1.15rem; height: 1.15rem; margin-top: 0.1rem; }
+.attached { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.attached li { display: flex; gap: 0.5rem; align-items: center; }
+.attached svg { flex: none; width: 1rem; height: 1rem; color: var(--success); }
+.mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.mine button { width: 100%; display: grid; gap: 0.35rem; text-align: start; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 0.75rem 0.9rem; cursor: pointer; min-height: 2.75rem; }
+.mine button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .mine button:hover { border-color: var(--primary); } }
+.line { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.line small { color: var(--muted-foreground); }
+.back { justify-self: start; }
+.ticketTitle { margin: 0; font-size: 1.125rem; font-weight: 800; line-height: 1.3; }
+.messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.messages li { display: grid; gap: 0.3rem; padding: 0.8rem 0.95rem; border-radius: var(--radius-lg); background: var(--card-soft); }
+.messages li[data-team] { background: var(--primary-soft); }
+.messages p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.messages small { color: var(--muted-foreground); }

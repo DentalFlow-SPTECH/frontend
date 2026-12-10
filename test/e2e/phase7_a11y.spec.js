@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
+import { openTicket, systemHandler, systemState } from './fake_system.js';
 import { permissions } from '../../src/feature/auth/model/permissions.js';
 
 // Telas da Fase 7 sem violações do axe e com a árvore de acessibilidade (o que o leitor de tela anuncia)
@@ -67,19 +68,29 @@ test('administração do sistema', async ({ page }) => {
     const db = await useFakeApi(page);
     db.users.push({ id: 9, clinicId: null, dentistId: null, login: 'suporte', name: 'Suporte', password: 'senha123', accessLevel: 'ADMIN', active: true, permissions: [] });
     const metric = { label: 'GET /patient/{id}', requests: 12, averageMs: 110, p95Ms: 150, errors: 1 };
-    db.extra = ({ path }) => {
+    const state = systemState();
+    openTicket(state, db.users.find(user => user.login === 'ana'), 'Não consigo fechar o mapa do dia. Apareceu um erro.',
+        { screen: 'Mapa do dia', version: '2026.12.09', browser: 'Edge 142 · Windows', lastError: '422 · PATCH /daily-map/31/close' });
+    const system = systemHandler(db, state);
+    db.extra = request => {
+        const { path } = request;
         if (!path.startsWith('/system/')) return undefined;
         if (path.endsWith('/overview')) return ok({ version: 'teste', checkedAt: '2026-10-28T10:00', databaseUp: true,
             databaseBytes: 8_000_000, backupFreeBytes: 500_000_000, total: metric, routes: [metric],
             trend: [{ ...metric, label: '2026-10-28T09:00' }, { ...metric, label: '2026-10-28T10:00', averageMs: 95 }],
             errors: [{ when: '2026-10-28T09:40', route: metric.label, status: 404, message: 'Registro não encontrado' }] });
-        if (path.endsWith('/backups')) return ok({ items: [{ name: 'daily-20261028-030000.sql.gz', createdAt: '2026-10-28T03:00:00', bytes: 4300000, kind: 'daily' }], restoreStatus: 'IDLE' });
         if (path.endsWith('/people')) return ok([]);
         if (path.endsWith('/audit')) return ok({ items: [], more: false });
         if (path.endsWith('/sessions')) return ok({ items: [], more: false });
-        return undefined;
+        return system(request);
     };
     await signIn(page, 'suporte', '/administracao');
     await expect(page.getByText('Registro não encontrado')).toBeVisible();
     await check(page, 'administracao');
+    await page.getByRole('group', { name: 'Administração do sistema' }).getByRole('button', { name: /^Suporte/ }).click();
+    await expect(page.getByText('422 · PATCH /daily-map/31/close')).toBeVisible();
+    await check(page, 'administracao_suporte');
+    await page.getByRole('button', { name: 'Cópias de segurança', exact: true }).click();
+    await expect(page.getByText('Falhou · banco indisponível')).toBeVisible();
+    await check(page, 'administracao_copias');
 });

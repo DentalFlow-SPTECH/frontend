@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
+import { systemHandler, systemState } from './fake_system.js';
 import { permissions } from '../../src/feature/auth/model/permissions.js';
 
 const ok = (data, status = 200) => ({ status, body: { data } });
@@ -81,23 +82,18 @@ test('seleção de clínica consolida Painel e Convênios e exige uma unidade em
 test('a conta técnica vê métricas, confirmação de restauração, auditoria e sessões', async ({ page }) => {
     const db = await useFakeApi(page);
     db.users.push({ id: 9, clinicId: null, dentistId: null, login: 'suporte', name: 'Suporte', password: 'senha123', accessLevel: 'ADMIN', active: true, permissions: [] });
-    let restored = false;
+    const state = systemState();
+    const system = systemHandler(db, state);
     let open = true;
     const metric = { label: 'GET /patient/{id}', requests: 12, averageMs: 110, p95Ms: 150, errors: 1 };
-    const name = 'daily-20261028-030000.sql.gz';
-    db.extra = ({ path, body, user, query }) => {
+    db.extra = ({ method, path, body, user, query }) => {
         if (!path.startsWith('/system/')) return;
         if (user.accessLevel !== 'ADMIN') return deny;
         if (path.endsWith('/overview')) return ok({ version: 'teste-fase-7', checkedAt: '2026-10-28T10:00', databaseUp: true,
             databaseBytes: 8_000_000, backupFreeBytes: 500_000_000, total: metric, routes: [metric],
             trend: [{ ...metric, label: '2026-10-28T09:00' }, { ...metric, label: '2026-10-28T10:00', averageMs: 95 }],
             errors: [{ when: '2026-10-28T09:40', route: metric.label, status: 404, message: 'Registro não encontrado' }] });
-        if (path.endsWith('/backups')) return ok({ items: [{ name, createdAt: '2026-10-28T03:00:00', bytes: 4300000, kind: 'daily' }], restoreStatus: restored ? 'PENDING' : 'IDLE' });
-        if (path.endsWith('/restore')) {
-            if (body.confirmation !== 'RESTAURAR') return { status: 422, body: { message: 'Digite RESTAURAR' } };
-            restored = true;
-            return ok('PENDING', 202);
-        }
+        if (path.includes('/backups') || path.startsWith('/system/support')) return system({ method, path, body, user, query });
         if (path.endsWith('/people')) return ok(query.get('search') ? [{ id: 8, name: 'Carla Souza', login: 'carla' }] : []);
         if (path.endsWith('/audit')) return ok({ items: [{ id: 1, when: '2026-10-28T09:40', person: 'Carla Souza', login: 'carla', table: 'agendamento', recordId: 18, action: 'CADASTRO_CRIADO' }], more: false });
         if (path.endsWith('/sessions')) return ok({ items: open ? [{ userId: 8, name: 'Carla Souza', login: 'carla', count: 2, renewedAt: '2026-10-28T08:00' }] : [], more: false });
@@ -107,7 +103,9 @@ test('a conta técnica vê métricas, confirmação de restauração, auditoria 
     await expect(page.getByRole('heading', { name: 'Administração do sistema' })).toBeVisible();
     await page.getByLabel('Janela das métricas').selectOption('168');
     await expect(page.getByText('Registro não encontrado')).toBeVisible();
-    await page.getByRole('button', { name: 'Restaurar cópia de', exact: false }).click();
+    await page.getByRole('button', { name: 'Ver cópias' }).click();
+    await expect(page.getByText('Falhou · banco indisponível')).toBeVisible();
+    await page.getByRole('button', { name: 'Restaurar cópia de 28/10', exact: false }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Restaurar dados' }).click();
     await expect(dialog.getByText('Digite RESTAURAR', { exact: true })).toBeVisible();

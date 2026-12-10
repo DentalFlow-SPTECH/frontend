@@ -113,6 +113,8 @@ Nos cabeçalhos de listas com filtro por coluna, o funil abre a ordenação e a 
 
 As confirmações de descarte abrem com foco em Continuar editando. Avisos breves usam as cores semânticas de sucesso, erro e informação e desaparecem em 5 ou 6,5 segundos. O aviso fica no canto superior direito em desktop e abaixo do cabeçalho em celular, para não cobrir as ações do rodapé dos painéis. A Agenda atualiza o aviso da mesma consulta quando a situação muda novamente.
 
+Abas de seção (Administração do sistema) mostram contagem em pílula vermelha só quando há algo esperando ação, com o texto completo para leitor de tela ("3 pedidos esperando resposta"); no celular a faixa rola de lado. Cartões de estado usam a borda e o fundo de aviso quando pedem ação (por exemplo, cópia fora do servidor não configurada) e, na tabela de histórico, resultado verde ou vermelho sempre com o motivo escrito. O painel **Preciso de ajuda** abre do menu da conta no lado direito (folha de baixo no celular), lista o que será anexado sozinho e traz o aviso de não escrever dados de pacientes antes do botão de envio.
+
 ## Do's and Don'ts
 
 - Usamos Figtree porque é a fonte aprovada na direção A em 28/10/2026, legível em tamanhos pequenos e com números largos para valores.

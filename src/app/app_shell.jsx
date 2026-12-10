@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, Check, ChevronDown, ChevronRight, Ellipsis, House, LogOut, MapPinOff, RotateCw, Settings, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { Building2, Check, ChevronDown, ChevronRight, Ellipsis, House, LifeBuoy, LogOut, MapPinOff, RotateCw, Settings, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useAuth, useRepository } from './app_provider.jsx';
 import { useAppShellViewModel } from './use_app_shell_view_model.js';
 import { Avatar, Button, ButtonLink, Card, DropdownMenu, EmptyState, PageHeader, Panel, Skeleton } from '../component/ui/index.js';
@@ -8,6 +8,8 @@ import { BrandMark } from '../component/brand.jsx';
 import { AccountPreferencesProvider } from '../feature/account/view_model/account_preferences_provider.jsx';
 import { LibrasLauncher } from '../feature/account/view/libras_launcher.jsx';
 import { DesktopSidebar } from './desktop_sidebar.jsx';
+import { HelpProvider, useHelp } from '../feature/support/view_model/help_provider.jsx';
+import { HelpPanel } from '../feature/support/view/help_panel.jsx';
 import { can } from '../feature/auth/model/permissions.js';
 import styles from './app_shell.module.css';
 
@@ -23,6 +25,8 @@ function Brand({ sidebar = false, technical = false }) {
 function UserMenu({ vm, compact = false, sidebar = false }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
+    const help = useHelp();
+    const clinicUser = vm.user.accessLevel !== 'ADMIN';
     return <DropdownMenu
         trigger={<button type="button" className={styles.me} data-sidebar={sidebar || undefined}
             data-current={pathname.startsWith('/minha-conta/') || undefined}
@@ -35,6 +39,8 @@ function UserMenu({ vm, compact = false, sidebar = false }) {
             { key: 'who', header: `${vm.user.name} · ${vm.role}` },
             { key: 'sep', separator: true },
             { key: 'settings', label: 'Configurações', icon: Settings, onSelect: () => navigate('/minha-conta/configuracoes') },
+            ...clinicUser ? [{ key: 'help', label: help.unread ? `Preciso de ajuda · ${help.unread === 1 ? '1 resposta' : `${help.unread} respostas`}` : 'Preciso de ajuda',
+                icon: LifeBuoy, onSelect: () => setTimeout(() => help.openHelp(), 0) }] : [],
             { key: 'out', label: 'Sair', icon: LogOut, danger: true, onSelect: vm.signOut },
         ]}/>;
 }
@@ -76,7 +82,7 @@ export function AppShell() {
             <main id="conteudo" tabIndex={-1} className={styles.technicalMain}><Suspense fallback={<Skeleton rows={3} height={72}/>}><Outlet/></Suspense></main>
         </div></AccountPreferencesProvider>;
     }
-    return <AccountPreferencesProvider key={vm.user.id} userId={vm.user.id}><div className={styles.shell}>
+    return <AccountPreferencesProvider key={vm.user.id} userId={vm.user.id}><HelpProvider><div className={styles.shell}>
         <a className={styles.skip} href="#conteudo" onClick={event => { event.preventDefault(); document.getElementById('conteudo')?.focus(); }}>Pular para o conteúdo</a>
         <DesktopSidebar tabs={vm.attendance} management={vm.more.filter(item => !item.attendance)} brand={<Brand sidebar/>} account={<UserMenu vm={vm} sidebar/>}
             clinicControl={vm.clinics.length > 1 ? compact => <ClinicPicker vm={vm} compact={compact} sidebar/> : undefined}/>
@@ -99,7 +105,8 @@ export function AppShell() {
             </ul>
             <button type="button" className={styles.signOut} onClick={vm.signOut}><LogOut aria-hidden="true"/>Sair da conta</button>
         </Panel>}
-    </div></AccountPreferencesProvider>;
+        <HelpPanel/>
+    </div></HelpProvider></AccountPreferencesProvider>;
 }
 
 export function RequireAuth({ children }) {

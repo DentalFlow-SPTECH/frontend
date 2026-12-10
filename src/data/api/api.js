@@ -76,6 +76,19 @@ export function createApi(http) {
             people: search => http.get('/system/people', { params: { search } }),
             sessions: offset => http.get('/system/sessions', { params: { offset } }),
             closeSessions: userId => http.delete(`/system/sessions/${userId}`),
+            saveSchedule: body => http.put('/system/backups/schedule', body),
+            rehearse: () => http.post('/system/backups/rehearsal'),
+            supportQueue: status => http.get('/system/support', { params: { status } }),
+            supportTicket: id => http.get(`/system/support/${id}`),
+            supportReply: (id, text) => http.post(`/system/support/${id}/messages`, { text }),
+            supportResolve: id => http.post(`/system/support/${id}/resolve`),
+        },
+        // "Preciso de ajuda": pedidos da própria pessoa na clínica selecionada.
+        support: {
+            mine: () => http.get('/support/tickets'),
+            open: body => http.post('/support/tickets', body),
+            get: id => http.get(`/support/tickets/${id}`),
+            reply: (id, text) => http.post(`/support/tickets/${id}/messages`, { text }),
         },
     };
 }

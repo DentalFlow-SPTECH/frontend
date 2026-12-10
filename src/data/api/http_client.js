@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { rememberError } from './last_error.js';
 
 // Em desenvolvimento o Vite repassa /dentalflow-api para o backend (o backend não tem CORS).
 export const apiBaseUrl = import.meta.env?.VITE_API_URL ?? '/dentalflow-api/v1';
@@ -83,6 +84,8 @@ export function createHttpClient({ session, onUnauthorized, baseURL = apiBaseUrl
     http.interceptors.response.use(response => response.config.responseType === 'blob' ? response.data : response.data?.data, async error => {
         const apiError = toApiError(error);
         const config = error?.config;
+        if (apiError.status !== 401)
+            rememberError(config, apiError.status);
         if (apiError.status !== 401 || !config || config.skipAuth || config.signingIn)
             return Promise.reject(apiError);
         if (!config.retried && session?.canRenew()) {

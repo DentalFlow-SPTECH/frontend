@@ -228,6 +228,9 @@ function handle(db, method, path, query, body, user) {
     }
     if (path === '/dashboard/overview')
         return ok(dashboard(query));
+    // "Preciso de ajuda": sem pedidos por padrão. Os cenários de suporte trocam isto por db.extra.
+    if (path === '/support/tickets' && method === 'GET')
+        return ok({ items: [], unread: 0 });
     if (path === '/dashboard/recall')
         return ok({ total: 1, patients: [{ patientId: 3, name: 'Camila Duarte', phone: '11988880003', lastVisit: '2026-03-12', procedure: 'Limpeza' }] });
     if (path === '/inventory/products' && method === 'GET')

@@ -7,7 +7,7 @@ import styles from './overlay.module.css';
 
 // Painel lateral no computador e folha inferior no celular (padrão Uber/Google Maps), sobre Radix Dialog.
 // Não modal: o aviso com "Desfazer" e a grade da agenda continuam clicáveis com o painel aberto.
-export function Panel({ open, onOpenChange, title, description, children, footer }) {
+export function Panel({ open, onOpenChange, title, description, children, footer, keepOnFocusOutside = false }) {
     const opener = useRef(null);
     return <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
         <Dialog.Portal>
@@ -21,6 +21,8 @@ export function Panel({ open, onOpenChange, title, description, children, footer
                         target.focus({ preventScroll: true });
                     }
                 }}
+                // Aberto por um item de menu, o foco volta ao botão do menu ao fechar; isso não deve fechar o painel.
+                onFocusOutside={keepOnFocusOutside ? event => event.preventDefault() : undefined}
                 onInteractOutside={event => {
                     if (event.target instanceof Element && event.target.closest('[data-toast]'))
                         event.preventDefault();

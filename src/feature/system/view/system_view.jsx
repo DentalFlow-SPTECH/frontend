@@ -1,28 +1,34 @@
-import { Download, LockKeyhole, RefreshCw, RotateCcw, Search, ShieldCheck, Users } from 'lucide-react';
+import { useState } from 'react';
+import { DatabaseBackup, LockKeyhole, RefreshCw, Search, ShieldCheck, Users } from 'lucide-react';
 import { ForbiddenPage } from '../../../app/app_shell.jsx';
 import { dateShort } from '../../../component/format.js';
-import { Alert, Badge, Button, Card, ConfirmDialog, ErrorState, Field, FormGrid, Input, PageHeader, Segmented, Select, Skeleton, Stat } from '../../../component/ui/index.js';
+import { bytes, dateTime, Rows, units } from './system_parts.jsx';
+import { SupportQueue } from './support_admin.jsx';
+import { BackupsSection } from './backups_view.jsx';
+import { dayLabel, lastCopy, lastRehearsal } from '../model/backup_model.js';
+import { Badge, Button, Card, ConfirmDialog, ErrorState, Field, FormGrid, Input, PageHeader, Segmented, Select, Skeleton, Stat } from '../../../component/ui/index.js';
 import { useSystemAudit, useSystemOverview, useSystemPage, useSystemSessions } from '../view_model/use_system.js';
 import styles from './system.module.css';
 
-const sections = [{ value: 'overview', label: 'Visão geral' }, { value: 'audit', label: 'Auditoria' }, { value: 'sessions', label: 'Sessões' }];
-const backupKinds = { daily: 'Diária', weekly: 'Semanal', safety: 'Antes da restauração' };
-const dateTime = value => `${dateShort(value)} ${value.slice(11, 16)}`;
 const milliseconds = value => `${value} ms`;
-const units = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
 
 export function SystemPage() {
     const vm = useSystemPage();
     if (!vm.allowed)
         return <ForbiddenPage/>;
+    const sections = [{ value: 'overview', label: 'Visão geral' },
+        { value: 'support', label: <>Suporte{vm.waiting > 0 && <><span className={styles.tabCount} aria-hidden="true">{vm.waiting}</span>
+            <span className="sr-only">, {vm.waiting === 1 ? '1 pedido esperando resposta' : `${vm.waiting} pedidos esperando resposta`}</span></>}</> },
+        { value: 'backups', label: 'Cópias de segurança' }, { value: 'audit', label: 'Auditoria' }, { value: 'sessions', label: 'Sessões' }];
+    const content = { support: <SupportQueue onChange={vm.reloadCount}/>, backups: <BackupsSection/>, audit: <Audit/>, sessions: <Sessions/> };
     return <div className={styles.stack}>
         <PageHeader title="Administração do sistema"/>
-        <Segmented label="Administração do sistema" options={sections} value={vm.active} onChange={vm.changeTab}/>
-        {vm.active === 'audit' ? <Audit/> : vm.active === 'sessions' ? <Sessions/> : <Overview/>}
+        <div className={styles.tabs}><Segmented label="Administração do sistema" options={sections} value={vm.active} onChange={vm.changeTab}/></div>
+        {content[vm.active] ?? <Overview openBackups={() => vm.changeTab('backups')}/>}
     </div>;
 }
 
-function Overview() {
+function Overview({ openBackups }) {
     const vm = useSystemOverview();
     const data = vm.query.data;
     const total = data?.total;
@@ -47,7 +53,7 @@ function Overview() {
                     {!!data.trend.length && <details><summary>Ver dados por período</summary><MetricRows rows={data.trend.map(row => ({ ...row, label: periodLabel(row.label) }))} first="Período"/></details>}
                     {!data.trend.length && <p>Sem métricas no período selecionado.</p>}
                 </Card>
-                <Backups vm={vm} free={data.backupFreeBytes}/>
+                <BackupSummary backups={vm.backups} onOpen={openBackups}/>
             </div>
             <Card title="Desempenho por rota"><MetricRows rows={data.routes} first="Rota"/></Card>
             <Card title="Erros recentes"><Rows columns={['Quando', 'Rota', 'Código', 'Mensagem']}
@@ -75,46 +81,20 @@ function periodLabel(label) {
     return label.includes('T') ? `${dateShort(label)} ${label.slice(11, 16)}` : dateShort(label);
 }
 
-function bytes(size) {
-    if (size == null)
-        return '—';
-    if (size >= 1024 ** 3)
-        return `${units.format(size / 1024 ** 3)} GB`;
-    if (size >= 1024 ** 2)
-        return `${units.format(size / 1024 ** 2)} MB`;
-    return `${units.format(size / 1024)} KB`;
-}
 
-function saveFile(blob, name) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
-function Backups({ vm, free }) {
-    const items = vm.backups.data?.items ?? [];
-    return <Card className={styles.stack} title="Cópias de segurança">
-        <p className={styles.legend}>7 cópias diárias e 4 semanais · {bytes(free)} livres no armazenamento</p>
-        {vm.restoring && <Alert title="Restauração solicitada">O sistema pausa os atendimentos enquanto a cópia é aplicada. Ao concluir, as sessões são encerradas.</Alert>}
-        {vm.status === 'SUCCEEDED' && <Alert tone="success" title="Restauração concluída"/>}
-        {vm.status === 'FAILED' && <Alert tone="danger" title="A restauração falhou">Consulte os registros do serviço de cópias.</Alert>}
-        {vm.error && !vm.chosen && <ErrorState error={vm.error}/>}
-        {vm.backups.error ? <ErrorState error={vm.backups.error} onRetry={vm.backups.reload}/> : !vm.backups.data ? <Skeleton rows={2}/>
-            : items.length ? <ul className={styles.backups}>{items.map(item => <li key={item.name}>
-                <div><b>{dateTime(item.createdAt)}</b><span>{backupKinds[item.kind]} · {bytes(item.bytes)}</span></div>
-                <Button variant="secondary" icon={Download} onClick={() => vm.download(item.name, saveFile)} aria-label={`Baixar cópia de ${dateTime(item.createdAt)}`}>Baixar</Button>
-                <Button variant="ghost" icon={RotateCcw} disabled={vm.restoring} onClick={() => vm.choose(item.name)}
-                    aria-label={`Restaurar cópia de ${dateTime(item.createdAt)}`}>Restaurar</Button>
-            </li>)}</ul> : <p>Nenhuma cópia concluída.</p>}
-        <ConfirmDialog open={Boolean(vm.chosen)} title="Restaurar cópia de segurança?"
-            description="A restauração substitui os dados de todas as clínicas pelos dados da cópia e encerra as sessões. Digite RESTAURAR para continuar."
-            confirmLabel="Restaurar dados" busy={vm.busy} onConfirm={vm.restore} onOpenChange={open => { if (!open && !vm.busy) vm.choose(null); }}>
-            <Field label="Confirmação"><Input value={vm.confirmation} onChange={event => vm.confirm(event.target.value)} autoComplete="off"/></Field>
-            {vm.error && <ErrorState error={vm.error}/>}
-        </ConfirmDialog>
+// Resumo na visão geral; agenda, ensaio, histórico e restauração ficam na aba Cópias de segurança.
+function BackupSummary({ backups, onOpen }) {
+    const data = backups.data;
+    const copy = data && lastCopy(data.items, data.events);
+    const rehearsal = data && lastRehearsal(data.events);
+    return <Card className={styles.stack} title="Cópias de segurança" action={<Button variant="secondary" icon={DatabaseBackup} onClick={onOpen}>Ver cópias</Button>}>
+        {backups.error ? <ErrorState error={backups.error} onRetry={backups.reload}/> : !data ? <Skeleton rows={2}/> : <dl className={styles.context}>
+            <div><dt>Última cópia</dt><dd>{copy ? `${dayLabel(copy.createdAt)} · ${bytes(copy.bytes)}` : 'Nenhuma ainda'}</dd></div>
+            <div><dt>Último ensaio</dt><dd>{rehearsal ? `${dayLabel(rehearsal.at)} · ${rehearsal.ok ? 'conferido' : 'falhou'}` : 'Ainda não feito'}</dd></div>
+            <div><dt>Guardadas</dt><dd>{data.schedule.keepDaily} diárias e {data.schedule.keepWeekly} semanais</dd></div>
+            <div><dt>Espaço livre</dt><dd>{bytes(data.freeBytes)}</dd></div>
+        </dl>}
     </Card>;
 }
 
@@ -189,14 +169,3 @@ function MetricRows({ rows, first }) {
         </nav>}
     </>;
 }
-
-function Rows({ columns, rows, empty }) {
-    if (!rows.length)
-        return <p>{empty}</p>;
-    return <table className={styles.table} role="table">
-        <thead role="rowgroup"><tr role="row">{columns.map(column => <th scope="col" role="columnheader" key={column}>{column}</th>)}</tr></thead>
-        <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.key}>{row.cells.map((cell, index) => <td key={columns[index]} role="cell">
-            <span className={styles.mobileLabel} aria-hidden="true">{columns[index]}</span>{cell}</td>)}</tr>)}</tbody>
-    </table>;
-}
-import { useState } from 'react';
