@@ -232,6 +232,6 @@ export function useUserListViewModel() {
         }
     }
 
-    return { pager: columns.pager, columns, total: records.length, self: user?.id, loading: query.firstLoad,
+    return { pager: columns.pager, columns, total: records.length, self: user?.id, canReadClinic: can(user, permissions.clinicRead), loading: query.firstLoad,
         error: query.error, reload: query.reload, target, select, busy, failure, confirm };
 }

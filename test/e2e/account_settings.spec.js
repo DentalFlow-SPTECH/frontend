@@ -7,6 +7,37 @@ async function openSettings(page) {
     await expect(page.getByRole('heading', { name: 'Configurações da conta' })).toBeVisible();
 }
 
+test('Configurações volta para a tela de origem com os parâmetros mesmo após cancelar a senha', async ({ page }) => {
+    await useFakeApi(page);
+    await signIn(page, 'carla', '/agenda?ver=dia&data=2026-10-29');
+    await openSettings(page);
+    await page.getByRole('link', { name: /Trocar senha/ }).click();
+    await expect(page.getByRole('link', { name: 'Configurações', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Cancelar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Configurações da conta' })).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar', exact: true }).press('Enter');
+    await expect(page).toHaveURL(/#\/agenda\?ver=dia&data=2026-10-29$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeFocused();
+});
+
+test('a senha aberta por endereço direto volta para Configurações e dali para Hoje', async ({ page }) => {
+    await useFakeApi(page);
+    await signIn(page, 'carla', '/minha-conta/senha');
+    await page.getByRole('link', { name: 'Configurações', exact: true }).click();
+    await page.getByRole('link', { name: 'Voltar', exact: true }).click();
+    await expect(page).toHaveURL(/#\/hoje$/);
+});
+
+test('Configurações aberta sem origem pela conta técnica volta para Administração', async ({ page }) => {
+    const db = await useFakeApi(page);
+    db.users.push({ id: 9, clinicId: null, dentistId: null, login: 'suporte', name: 'Suporte',
+        password: 'senha123', accessLevel: 'ADMIN', active: true, permissions: [] });
+    await signIn(page, 'suporte', '/minha-conta/configuracoes');
+    await page.getByRole('link', { name: 'Voltar', exact: true }).click();
+    await expect(page).toHaveURL(/#\/administracao$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Administração do sistema' })).toBeVisible();
+});
+
 test('Início fica fixo e os grupos funcionam com e sem os rótulos no menu lateral', async ({ page, isMobile }) => {
     test.skip(isMobile, 'o celular usa as abas');
     await useFakeApi(page);

@@ -18,7 +18,7 @@ export function FormPage({ title, subtitle, back, vm, submitLabel, width = 'form
             {notice}
             {children}
             <div className={styles.footer}>
-                <ButtonLink to={back.to} variant="secondary">Cancelar</ButtonLink>
+                <ButtonLink to={back.to} state={back.state} variant="secondary">Cancelar</ButtonLink>
                 <Button type="submit" size="lg" busy={vm.busy}>{submitLabel}</Button>
             </div>
         </form>

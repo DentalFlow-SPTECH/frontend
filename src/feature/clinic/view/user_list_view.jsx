@@ -1,4 +1,5 @@
 import { Ban, Check, KeyRound, Pencil, Search, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { createPath, useLocation } from 'react-router-dom';
 import { Alert, Avatar, Badge, Button, ButtonLink, Card, ConfirmDialog, EmptyState, ErrorState, ListHeader, PageHeader, Paginated, Skeleton } from '../../../component/ui/index.js';
 import { roleLabel } from '../../auth/model/auth_model.js';
 import { useUserListViewModel } from '../view_model/use_clinic_view_models.js';
@@ -6,8 +7,11 @@ import styles from './user_list.module.css';
 
 export function UserListPage() {
     const vm = useUserListViewModel();
+    const location = useLocation();
+    const passwordBack = { to: createPath(location), label: 'Acessos da clínica' };
+    const back = vm.canReadClinic ? { to: '/clinica', label: 'Clínica' } : { to: '/hoje', label: 'Hoje' };
     return <>
-        <PageHeader title="Acessos da clínica" subtitle="Gerencie quem pode entrar no Dental Flow."
+        <PageHeader title="Acessos da clínica" subtitle="Gerencie quem pode entrar no Dental Flow." back={back}
             actions={<ButtonLink to="/clinica/usuarios/novo" icon={UserPlus}>Criar acesso</ButtonLink>}/>
         {vm.error && <ErrorState error={vm.error} onRetry={vm.reload}/>}
         {vm.loading && <Skeleton rows={4} height={56}/>}
@@ -25,7 +29,7 @@ export function UserListPage() {
                     <Badge tone={user.active ? 'success' : 'neutral'} icon={user.active ? Check : Ban}>{user.active ? 'Ativo' : 'Inativo'}</Badge>
                     <div className={styles.actions}>
                         {user.id === vm.self
-                            ? <ButtonLink to="/minha-conta/senha" icon={KeyRound} variant="secondary">Trocar minha senha</ButtonLink>
+                            ? <ButtonLink to="/minha-conta/senha" state={{ back: passwordBack }} icon={KeyRound} variant="secondary">Trocar minha senha</ButtonLink>
                             : <><ButtonLink to={'/clinica/usuarios/' + user.id + '/editar'} variant="secondary" icon={Pencil}
                                 aria-label={'Editar ' + user.name}>Editar</ButtonLink>
                                 <ButtonLink to={`/clinica/usuarios/${user.id}/permissoes`} variant="secondary" icon={ShieldCheck}

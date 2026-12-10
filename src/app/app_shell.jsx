@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { createPath, Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Building2, Check, ChevronDown, ChevronRight, Ellipsis, House, LifeBuoy, LogOut, MapPinOff, RotateCw, Settings, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useAuth, useRepository } from './app_provider.jsx';
 import { useAppShellViewModel } from './use_app_shell_view_model.js';
@@ -24,12 +24,18 @@ function Brand({ sidebar = false, technical = false }) {
 
 function UserMenu({ vm, compact = false, sidebar = false }) {
     const navigate = useNavigate();
-    const { pathname } = useLocation();
+    const location = useLocation();
     const help = useHelp();
     const clinicUser = vm.user.accessLevel !== 'ADMIN';
+
+    function openSettings() {
+        if (location.pathname !== '/minha-conta/configuracoes')
+            navigate('/minha-conta/configuracoes', { state: { returnTo: createPath(location) } });
+    }
+
     return <DropdownMenu
         trigger={<button type="button" className={styles.me} data-sidebar={sidebar || undefined}
-            data-current={pathname.startsWith('/minha-conta/') || undefined}
+            data-current={location.pathname.startsWith('/minha-conta/') || undefined}
             aria-label={vm.user.name + ' ' + vm.role + ' — menu da conta'}>
             <Avatar name={vm.user.name} size="sm"/>
             {!compact && <span className={styles.meText} data-sidebar-label><b>{vm.user.name}</b><small>{vm.role}</small></span>}
@@ -38,7 +44,7 @@ function UserMenu({ vm, compact = false, sidebar = false }) {
         items={[
             { key: 'who', header: `${vm.user.name} · ${vm.role}` },
             { key: 'sep', separator: true },
-            { key: 'settings', label: 'Configurações', icon: Settings, onSelect: () => navigate('/minha-conta/configuracoes') },
+            { key: 'settings', label: 'Configurações', icon: Settings, onSelect: openSettings },
             ...clinicUser ? [{ key: 'help', label: help.unread ? `Preciso de ajuda · ${help.unread === 1 ? '1 resposta' : `${help.unread} respostas`}` : 'Preciso de ajuda',
                 icon: LifeBuoy, onSelect: () => setTimeout(() => help.openHelp(), 0) }] : [],
             { key: 'out', label: 'Sair', icon: LogOut, danger: true, onSelect: vm.signOut },

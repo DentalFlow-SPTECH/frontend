@@ -2,6 +2,39 @@ import { expect, test } from './fixtures.js';
 import { signIn, useFakeApi } from './fake_api.js';
 
 test.describe('acesso e perfis', () => {
+    test('a senha aberta em Acessos volta para a lista e a lista volta para Clínica', async ({ page }) => {
+        await useFakeApi(page);
+        await signIn(page, 'ana', '/clinica');
+        await page.getByRole('link', { name: /^Acessos da clínica/ }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Acessos da clínica' })).toBeFocused();
+        await page.getByRole('link', { name: 'Trocar minha senha' }).click();
+        const back = page.getByRole('link', { name: 'Acessos da clínica', exact: true });
+        await expect(back).toBeVisible();
+        const currentPassword = page.getByLabel('Senha atual', { exact: true });
+        await currentPassword.fill('exemplo');
+        await back.press('Enter');
+        const dialog = page.getByRole('dialog', { name: 'Descartar alterações?' });
+        await expect(dialog.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(back).toBeFocused();
+        await expect(currentPassword).toHaveValue('exemplo');
+        await back.press('Enter');
+        await dialog.getByRole('button', { name: 'Descartar e sair' }).click();
+        await expect(page).toHaveURL(/#\/clinica\/usuarios$/);
+        await page.getByRole('main').getByRole('link', { name: 'Clínica', exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Clínica', exact: true })).toBeFocused();
+    });
+
+    test('a lista de acessos volta para Hoje se a conta não puder abrir Clínica', async ({ page }) => {
+        const db = await useFakeApi(page);
+        db.users[0].permissions = [];
+        await signIn(page, 'ana', '/clinica/usuarios');
+        const main = page.getByRole('main');
+        await expect(main.getByRole('link', { name: 'Clínica', exact: true })).toHaveCount(0);
+        await main.getByRole('link', { name: 'Hoje', exact: true }).click();
+        await expect(page).toHaveURL(/#\/hoje$/);
+    });
+
     test('a conta troca a própria senha e mantém a sessão atual', async ({ page }) => {
         await useFakeApi(page);
         await signIn(page, 'carla', '/minha-conta/senha');

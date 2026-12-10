@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { Card, Field, FormGrid, FormPage, Input } from '../../../component/ui/index.js';
 import { usePasswordViewModel } from '../view_model/use_password_view_model.js';
 
@@ -9,8 +10,10 @@ const fields = [
 
 export function PasswordPage() {
     const vm = usePasswordViewModel();
+    const { state } = useLocation();
+    const back = state?.back ?? { to: '/minha-conta/configuracoes', label: 'Configurações' };
     return <FormPage title="Trocar minha senha" subtitle="A troca encerra os acessos nos outros dispositivos."
-        vm={vm} back={{ to: '/minha-conta/configuracoes', label: 'Configurações' }} submitLabel="Salvar nova senha">
+        vm={vm} back={back} submitLabel="Salvar nova senha">
         <Card><FormGrid>
             {fields.map(([key, label, autocomplete, hint]) => <Field key={key} className="full" label={label} hint={hint} error={vm.errors[key]}>
                 <Input type="password" autoComplete={autocomplete} value={vm.form[key]} onChange={event => vm.change(key, event.target.value)}/>

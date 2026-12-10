@@ -93,7 +93,7 @@ export function PageHeader({ title, subtitle, back, actions, children }) {
     }, [title, pathname, navigation]);
     return <header className={styles.pageHeader}>
         <div className={styles.pageTitle}>
-            {back && <Link to={back.to} className={styles.back}><ArrowLeft aria-hidden="true"/>{back.label}</Link>}
+            {back && <Link to={back.to} state={back.state} className={styles.back}><ArrowLeft aria-hidden="true"/>{back.label}</Link>}
             <h1 ref={heading} tabIndex={-1} data-autofocus>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
         </div>

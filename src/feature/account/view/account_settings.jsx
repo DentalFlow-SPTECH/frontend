@@ -4,7 +4,7 @@ import {
 import { Link } from 'react-router-dom';
 import { Alert, Avatar, Button, Card, ErrorState, Page, PageHeader, Skeleton, StatusPill } from '../../../component/ui/index.js';
 import { changeTextScale, defaultPreferences, maximumTextScale, minimumTextScale, samePreferences, themes } from '../model/account_preferences.js';
-import { useAccountPreferences } from '../view_model/account_preferences_provider.jsx';
+import { useAccountSettingsViewModel } from '../view_model/use_account_settings_view_model.js';
 import styles from './account_settings.module.css';
 
 function SectionTitle({ icon: Icon, children }) {
@@ -63,8 +63,8 @@ function AccessibilitySettings({ enabled, saving, save }) {
 }
 
 export function AccountSettingsPage() {
-    const { preferences, loading, loadError, reload, save, saving, feedback } = useAccountPreferences();
-    return <Page width="wide"><PageHeader title="Configurações da conta"/>
+    const { preferences, loading, loadError, reload, save, saving, feedback, back, passwordBack } = useAccountSettingsViewModel();
+    return <Page width="wide"><PageHeader title="Configurações da conta" back={back}/>
         {loading ? <Skeleton rows={2} height={120}/> : loadError ? <ErrorState error={loadError} onRetry={reload}/> :
             <div className={styles.layout}>
                 <div className={styles.column}>
@@ -84,7 +84,7 @@ export function AccountSettingsPage() {
                     </Card>
                     <Card className={styles.panel}>
                         <SectionTitle icon={ShieldCheck}>Segurança</SectionTitle>
-                        <Link className={styles.password} to="/minha-conta/senha"><KeyRound aria-hidden="true"/>
+                        <Link className={styles.password} to="/minha-conta/senha" state={{ back: passwordBack }}><KeyRound aria-hidden="true"/>
                             <span><strong>Trocar senha</strong><small>Atualize sua senha de acesso.</small></span>
                             <ChevronRight aria-hidden="true"/>
                         </Link>
