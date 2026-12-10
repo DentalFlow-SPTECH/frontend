@@ -32,7 +32,7 @@ export function Panel({ open, onOpenChange, title, description, children, footer
                 <span className={styles.handle} aria-hidden="true"/>
                 <div className={styles.panelHead}>
                     <Dialog.Title className={styles.panelTitle}>{title}</Dialog.Title>
-                    <Dialog.Close className={styles.close} aria-label="Fechar"><X aria-hidden="true"/></Dialog.Close>
+                    <Dialog.Close className={styles.close}><X aria-hidden="true"/>Fechar</Dialog.Close>
                 </div>
                 {description ? <Dialog.Description className="sr-only">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
                 <div className={styles.panelBody}>{children}</div>

@@ -8,11 +8,13 @@
 .panel:focus { outline: none; }
 @keyframes slideLeft { from { transform: translateX(24px); opacity: .4; } }
 .handle { display: none; }
-.panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px 4px; }
-.panelTitle { font-size: 0.875rem; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .8px; margin: 0; }
-.close { width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; display: grid; place-items: center; color: var(--foreground); }
+/* Com texto ampliado, o Fechar desce para a linha de baixo em vez de sair da tela. */
+.panelHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 18px 24px 4px; }
+.panelTitle { min-width: 0; overflow-wrap: break-word; font-size: 0.875rem; font-weight: 700; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .8px; margin: 0; }
+/* Fechar com ícone e texto: o nome que se vê é o que se fala no comando de voz. */
+.close { flex: none; margin-inline-start: auto; min-height: 44px; padding: 0 16px 0 12px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.95rem; font-weight: 700; color: var(--foreground); cursor: pointer; }
 .close:hover { background: var(--muted); }
-.close svg { width: 22px; height: 22px; }
+.close svg { width: 18px; height: 18px; flex: none; }
 .panelBody { flex: 1; overflow-y: auto; padding: 10px 24px 24px; display: flex; flex-direction: column; gap: 20px; overscroll-behavior: contain; }
 .panelFoot { padding: 14px 24px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 899px) {
