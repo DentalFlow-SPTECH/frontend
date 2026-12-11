@@ -1,9 +1,10 @@
-// Acrescenta um histórico pequeno à API local, depois de seed_api.mjs: pacientes, semana anterior atendida,
-// próxima semana agendada, mapas do dia de outubro (alimentam o painel) e movimentações de estoque.
+// Acrescenta pacientes, consultas da próxima semana, mapas do dia do mês e movimentações de estoque à API local.
 // Usa somente rotas públicas da API e pode ser repetido: pula o que já existe.
 // Uso: node test/seed/seed_history.mjs [baseUrl] [login] [senha]
 const [base = 'http://localhost:8080/dentalflow-api/v1', login = 'ana', password = 'senha123'] = process.argv.slice(2);
-const auth = `Basic ${Buffer.from(`${login}:${password}`).toString('base64')}`;
+const session = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ login, password }) });
+if (!session.ok) throw new Error(`login → ${session.status} ${await session.text()}`);
+const auth = `Bearer ${(await session.json()).data.accessToken}`;
 async function call(method, path, body) {
     const response = await fetch(`${base}${path}`, { method, headers: { Authorization: auth, 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await response.text();
@@ -49,7 +50,7 @@ const byDentist = {
 const proceduresOf = dentist => (byDentist[dentist.specialty] ?? ['Limpeza', 'Restauração', 'Avaliação', 'Extração']).map(name => procedures.find(item => item.name === name)).filter(Boolean);
 const times = ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00', '16:00'];
 
-async function schedule(date, finalStatusOf) {
+async function schedule(date) {
     const day = iso(date);
     const existing = await call('GET', `/appointment?date=${day}`);
     if (existing.length)
@@ -63,10 +64,8 @@ async function schedule(date, finalStatusOf) {
                 userId: me.id, scheduledAt: `${day}T${time}:00`, status: 'AGENDADO', notes: null,
             });
             created.appointments += 1;
-            const status = finalStatusOf();
-            const path = status === 'CONCLUIDO' ? ['CONFIRMADO', 'EM_ATENDIMENTO', 'CONCLUIDO'] : status === 'AGENDADO' ? [] : [status];
-            for (const step of path)
-                await call('PATCH', `/appointment/${appointment.id}/status?status=${step}`);
+            if (random() < .45)
+                await call('PATCH', `/appointment/${appointment.id}/status?status=CONFIRMADO`);
         }
     }
 }
@@ -74,10 +73,8 @@ async function schedule(date, finalStatusOf) {
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 const monday = addDays(today, -((today.getDay() + 6) % 7));
-for (let day = 0; day < 6; day += 1) {
-    await schedule(addDays(monday, day - 7), () => { const roll = random(); return roll < .1 ? 'FALTOU' : roll < .16 ? 'CANCELADO' : 'CONCLUIDO'; });
-    await schedule(addDays(monday, day + 7), () => (random() < .45 ? 'CONFIRMADO' : 'AGENDADO'));
-}
+for (let day = 0; day < 6; day += 1)
+    await schedule(addDays(monday, day + 7));
 
 // Mapas do dia do usuário autenticado (a API usa o dentista da autenticação), nos dias úteis já passados do mês.
 const first = new Date(today.getFullYear(), today.getMonth(), 1);

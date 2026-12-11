@@ -42,6 +42,8 @@ export function createAgendaRepository({ api, lookups, clinicId, user }) {
         },
         update(id, form, current) {
             const { status: _status, ...payload } = toAppointmentPayload(form, { clinicId: clinicId(), userId: current.userId ?? user()?.id });
+            if (form.date === current.date && form.time === current.time)
+                payload.scheduledAt = current.scheduledAt;
             return api.appointment.update(id, payload);
         },
     };

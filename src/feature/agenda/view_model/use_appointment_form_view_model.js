@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth, useRepository } from '../../../app/app_provider.jsx';
+import { useNow } from '../../../component/use_media_query.js';
 import { useQuery } from '../../../component/use_query.js';
 import { useUnsaved } from '../../../component/use_unsaved.js';
 import { useToast } from '../../../component/ui/index.js';
 import { brl, clock, dateLong, dateShort, digits, firstName, isoDate, minutesOf, normalizeText, weekdayShort } from '../../../component/format.js';
-import { conflictsWith, defaultDuration, emptyAppointmentForm, formFromAppointment, periodOf, validateAppointment } from '../model/agenda_model.js';
+import { conflictsWith, defaultDuration, emptyAppointmentForm, formFromAppointment, isPastSlot, periodOf, validateAppointment } from '../model/agenda_model.js';
 import { can, permissions } from '../../auth/model/permissions.js';
 
 const slotStart = 7 * 60;
@@ -16,6 +17,7 @@ export function useAppointmentFormViewModel() {
     const repository = useRepository('agenda');
     const { user } = useAuth();
     const toast = useToast();
+    const now = useNow();
     const { id } = useParams();
     const [params] = useSearchParams();
     const editing = Boolean(id);
@@ -32,7 +34,7 @@ export function useAppointmentFormViewModel() {
         return data;
     });
     const initial = source.data ? (editing ? formFromAppointment(source.data.appointment) : emptyAppointmentForm({
-        date: params.get('data') ?? isoDate(new Date()), time: params.get('hora') ?? '', dentistId: params.get('dentista') ?? '', patientId: params.get('paciente') ?? '',
+        date: params.get('data') ?? isoDate(now), time: params.get('hora') ?? '', dentistId: params.get('dentista') ?? '', patientId: params.get('paciente') ?? '',
     })) : null;
     const current = form ?? initial;
     const day = useQuery(`appointment-day:${current?.date ?? ''}`, () => (current?.date ? repository.days([current.date]) : Promise.resolve(null)));
@@ -52,17 +54,14 @@ export function useAppointmentFormViewModel() {
 
     // Horários livres do dentista no dia, de 30 em 30 minutos, considerando a duração do procedimento.
     const busyRanges = current?.dentistId ? dayItems.filter(item => String(item.dentistId) === current.dentistId && !['CANCELADO', 'FALTOU'].includes(item.status) && item.id !== Number(id)) : [];
-    const todayIso = isoDate(new Date());
-    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
     const freeSlots = [];
-    if (current?.dentistId && current?.date && !day.loading) {
+    if (current?.dentistId && current.date >= isoDate(now) && !day.loading) {
         for (let start = slotStart; start + duration <= slotEnd; start += 30) {
-            if (current.date === todayIso && start < nowMinutes)
-                continue;
+            const time = clock(start);
             if (start >= 12 * 60 && start < 13 * 60)
                 continue;
-            if (!busyRanges.some(item => item.start < start + duration && start < item.end))
-                freeSlots.push(clock(start));
+            if (!isPastSlot(current.date, time, now) && !busyRanges.some(item => item.start < start + duration && start < item.end))
+                freeSlots.push(time);
         }
     }
 
@@ -74,7 +73,7 @@ export function useAppointmentFormViewModel() {
 
     function change(field, value) {
         setForm({ ...current, [field]: value });
-        setErrors(found => ({ ...found, [field]: undefined }));
+        setErrors(found => field === 'date' ? { ...found, date: undefined, time: undefined } : { ...found, [field]: undefined });
         setFailure('');
         setServerConflict(false);
         setDirty(true);
@@ -83,7 +82,7 @@ export function useAppointmentFormViewModel() {
     async function submit() {
         if (busy || conflicts.length || serverConflict)
             return;
-        const found = validateAppointment(current);
+        const found = validateAppointment(current, slotChanged ? new Date() : undefined);
         if (!editing && patient?.active === false)
             found.patientId = 'Escolha um paciente ativo.';
         setErrors(found);
@@ -126,11 +125,17 @@ export function useAppointmentFormViewModel() {
         when: current.date ? `${dateLong(current.date)}${start !== null ? ` · ${current.time} às ${clock(start + duration)}` : ''}` : null,
         short: current.date ? `${weekdayShort(current.date)} ${dateShort(current.date).slice(0, 5)} · ${current.time || '--:--'} · ${duration} min` : '',
     } : null;
+    const patientParams = new URLSearchParams({ agendar: '1' });
+    if (!editing && current) {
+        patientParams.set('data', current.date);
+        patientParams.set('hora', current.time);
+        patientParams.set('dentista', current.dentistId);
+    }
 
     return {
         editing, loading: source.firstLoad, error: source.error, reload: source.reload, dentist, slotGroups, summary,
         form: current, errors, failure, busy, confirmation,
-        canCreatePatient: can(user, permissions.patientCreate) && can(user, permissions.appointmentCreate),
+        newPatientLink: can(user, permissions.patientCreate) && can(user, permissions.appointmentCreate) ? `/pacientes/novo?${patientParams}` : null,
         patients, dentists, procedures, patient, procedure, duration,
         search, setSearch, patientResults,
         freeSlots, slotsLoading: day.loading, conflict: conflicts.length > 0 || serverConflict,

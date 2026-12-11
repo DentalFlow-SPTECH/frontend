@@ -94,7 +94,7 @@ export function usePatientFormViewModel() {
     const { id } = useParams();
     const [params] = useSearchParams();
     const editing = Boolean(id);
-    const returnToBooking = Boolean(params.get('agendar')) && can(user, permissions.appointmentCreate);
+    const returnToBooking = !editing && Boolean(params.get('agendar')) && can(user, permissions.appointmentCreate);
     const query = useQuery(`patient-form:${id ?? 'new'}`, () => (editing ? repository.get(Number(id)) : Promise.resolve(null)));
     const [form, setForm] = useState(null);
     const [errors, setErrors] = useState({});
@@ -104,6 +104,13 @@ export function usePatientFormViewModel() {
     const cep = useCepLookup(repository.findAddress);
     const { confirmation, navigateAfterSave } = useUnsaved(dirty, busy);
     const current = form ?? (editing ? (query.data ? formFromPatient(query.data) : null) : emptyPatientForm());
+
+    function bookingLink(patientId) {
+        const search = new URLSearchParams([...params].filter(([key]) => ['data', 'hora', 'dentista'].includes(key)));
+        if (patientId != null)
+            search.set('paciente', patientId);
+        return { pathname: '/agenda/nova', search: search.toString() };
+    }
 
     // O ViaCEP preenche rua e bairro (sem apagar o que ele não souber); número e complemento ficam com a pessoa.
     function fillAddress(address) {
@@ -132,7 +139,7 @@ export function usePatientFormViewModel() {
             const saved = editing ? await repository.update(Number(id), current) : await repository.create(current);
             setDirty(false);
             toast({ title: editing ? 'Cadastro atualizado' : `${firstName(saved.name)} foi cadastrado(a)` });
-            navigateAfterSave(!editing && returnToBooking ? `/agenda/nova?paciente=${saved.id}` : `/pacientes/${saved.id}`);
+            navigateAfterSave(returnToBooking ? bookingLink(saved.id) : `/pacientes/${saved.id}`);
         }
         catch (error) {
             const field = error.status === 422 ? fieldFromApiMessage(error.message) : null;
@@ -149,6 +156,6 @@ export function usePatientFormViewModel() {
     return {
         editing, loading: editing && query.firstLoad, error: query.error, reload: query.reload,
         form: current, errors, failure, busy, change, submit, cep, confirmation,
-        backLink: editing ? `/pacientes/${id}` : returnToBooking ? '/agenda/nova' : '/pacientes',
+        backLink: editing ? `/pacientes/${id}` : returnToBooking ? bookingLink() : '/pacientes',
     };
 }

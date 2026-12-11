@@ -8,7 +8,7 @@ React + Vite + JavaScript/JSX, CSS Modules, axios e MVVM, integrado à API do De
 | --- | --- | --- |
 | Entrar | — | Login por `POST /auth/login` (JWT). Sem recuperação de senha na API: a tela orienta falar com o responsável. |
 | Hoje | Todos | Consultas do dia, próximo paciente e confirmações pendentes para quem pode consultar a Agenda. Para quem tem Painel, a faixa **Para resolver** reúne o que pede ação (materiais, mapas, cobranças de convênio, retornos, falha de cópia), conforme as permissões da conta. A tela também serve de entrada para contas sem Agenda. |
-| Agenda | Todos | Semana em grade no computador e lista em espaços estreitos ou com texto ampliado. Dia, 3 dias e mês. A API bloqueia sobreposições e devolve o período em uma chamada. |
+| Agenda | Todos | Semana em grade no computador e lista em espaços estreitos ou com texto ampliado. Dia, 3 dias e mês. A API bloqueia horários passados e sobreposições e devolve o período em uma chamada. |
 | Pacientes | Todos | Busca e filtros por coluna, cadastro e ficha com histórico de consultas, inativação e reativação. Pagamentos dos mapas do dia exigem permissão específica. |
 | Clínica | Dentista | Dados da clínica e listas filtráveis de dentistas e procedimentos. Em Acessos da clínica, o Dentista cria, edita, desativa, reativa e ajusta permissões individuais. |
 | Conta | Todos | Configurações no menu do perfil. Ajusta texto de 100% a 150% (para mais, orienta usar o zoom do navegador), seleciona Claro, Escuro ou Alto contraste, ativa o atalho do VLibras e abre a troca da própria senha. |
@@ -31,6 +31,7 @@ O perfil define as permissões iniciais da conta. Em **Clínica → Acessos da c
 - **Coluna centralizada:** formulários usam `FormPage` (820 px) ou `Page width="wide"` (1180 px, Agendar consulta e Mapa do dia). Cabeçalho e formulário ficam na mesma coluna, no centro da página.
 - **Listas:** `ListHeader` mostra os nomes das colunas. Onde há filtros, o cabeçalho também tem botões para ordenar, buscar e selecionar valores. Filtros de colunas diferentes e a busca geral são combinados antes da paginação, que volta à primeira página ao aplicar. A seleção por coluna fica na memória da tela. Listas paginadas usam `Paginated` + `usePagination`, com a página em `?pagina=`.
 - **Escolha em cadastro:** `Select` nativo só para listas fixas e curtas (unidade, pagamento, tipo). Procedimentos e dentistas usam `Combobox` (digitar parte do nome, setas + Enter); na agenda, os dentistas aparecem em chips até 6 e viram busca acima disso.
+- **Cadastro durante o agendamento.** Salvar ou cancelar o cadastro de um paciente retorna ao agendamento com a data, o horário e o dentista escolhidos. Ao salvar, a ficha recém-cadastrada já fica selecionada na consulta.
 - **Endereço:** `AddressFields` pede o CEP primeiro e separa rua, número e complemento; `src/component/address.js` junta tudo no campo único `address` da API e separa de volta na edição (texto fora do padrão fica inteiro na rua).
 - **Avisos e confirmações.** Avisos aparecem no canto inferior direito no computador e abaixo do cabeçalho no celular. Fecham em 5 segundos ou 6,5 segundos quando há detalhes ou uma ação. A mesma consulta mantém um aviso com a ação mais recente. Sair de um formulário alterado pela navegação interna abre uma confirmação no sistema.
 
@@ -60,7 +61,7 @@ npm run dev
 
 Abra `http://127.0.0.1:5178/`. O Vite repassa `/dentalflow-api` para `http://localhost:8080` (o backend não tem CORS); use `DENTAL_FLOW_API` para outro endereço. Em produção, sirva frontend e API na mesma origem ou defina `VITE_API_URL` com uma API que libere a origem, sempre em HTTPS.
 
-Banco vazio: a API ainda não tem fluxo para o primeiro usuário `DENTISTA`. Depois de criá-lo direto no banco, `node test/seed/seed_api.mjs [baseUrl] [login] [senha]` cadastra pela própria API dentistas, procedimentos, pacientes, consultas da semana, um acesso de recepção, estoque e um mapa do dia fictícios. Em seguida, `node test/seed/seed_history.mjs` acrescenta um histórico pequeno (semana anterior atendida, próxima semana agendada, mapas do dia do mês e movimentações de estoque); ele pula o que já existe. O frontend não tem dados fixos: tudo vem da API.
+Banco vazio: a API ainda não tem fluxo para o primeiro usuário `DENTISTA`. Depois de criá-lo direto no banco, `node test/seed/seed_api.mjs [baseUrl] [login] [senha]` cadastra pela própria API dentistas, procedimentos, pacientes, próximas consultas da semana, um acesso de recepção, estoque e um mapa do dia fictícios. Em seguida, `node test/seed/seed_history.mjs` acrescenta consultas da semana seguinte, mapas do dia do mês e movimentações de estoque. Os testes de integração usam agendamentos históricos do fixture SQL do backend. O frontend não tem dados fixos: tudo vem da API.
 
 ## Verificação
 
@@ -78,6 +79,8 @@ $env:E2E_REAL_API = '1'; npx playwright test real_api.spec.js --project=desktop 
 `test/e2e/support.spec.js` cobre o pedido de ajuda de ponta a ponta (CPF recusado, envio, resposta da equipe em outra aba, aviso no Início e réplica) e a agenda e o ensaio das cópias, com `test/e2e/fake_system.js` simulando a fila e o serviço de cópias. `test/e2e/phase7.spec.js` cobre os três fluxos da Fase 7 no desktop e no celular com API simulada. `test/e2e/phase7_real.spec.js` repete os fluxos contra uma stack descartável e usa `E2E_ADMIN_LOGIN` e `E2E_ADMIN_PASSWORD` no cenário administrativo. A matriz de UAT e as evidências estão em `documentos/1_SPC/d_quality/`.
 
 Os testes E2E usam uma API falsa no navegador (`test/e2e/fake_api.js`) que segue o contrato do guia, com relógio fixo em 28/10/2026 09:40. `real_api.spec.js` só roda com `E2E_REAL_API=1` e cria registros novos a cada execução.
+
+**Agenda e cadastro (11/12/2026).** `npm run check` e `npm run build:pages` passaram. No Edge, a suíte do build Pages registrou 136 aprovados, 24 pulados pela configuração e dois estouros de tempo no mesmo cenário de Suporte. O cenário de Suporte passou nas reexecuções isoladas com limite maior. Os cenários de horário passado e de retorno do cadastro passaram no desktop e no celular desde a verificação direcionada.
 
 **Resultado da refatoração de usabilidade (28/10/2026, noite):** lint sem erros; 32 testes unitários; `npm run build` e `npm run build:pages` aprovados (pacote JavaScript de 658 kB, o aviso do Vite continua); `npm run test:e2e` com 60 aprovados, 12 ignorados por projeto/ambiente e nenhuma falha no servidor de desenvolvimento. Inclui o axe nas telas principais e `test/e2e/layout.spec.js`: centralização medida em 9 formulários, paginação com volta da ficha, CEP com ViaCEP simulado, combobox pelo teclado e balão do gráfico. `real_api.spec.js` com 2 aprovados contra a API local (desktop). Conferência visual com capturas contra a API local (dados do seed) e uma consulta real ao ViaCEP (01001-000). Os E2E na prévia do build Pages não foram rodados nesta revisão.
 

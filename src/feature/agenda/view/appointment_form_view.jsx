@@ -41,7 +41,7 @@ export function AppointmentFormPage() {
                                 </button></li>)}
                                 {!vm.patientResults.length && <li className={styles.noResult}>Nenhum paciente com esse nome.</li>}
                             </ul>}
-                            {vm.canCreatePatient && <ButtonLink to="/pacientes/novo?agendar=1" variant="ghost" size="sm" icon={UserPlus} className={styles.newPatient}>Cadastrar novo paciente</ButtonLink>}
+                            {vm.newPatientLink && <ButtonLink to={vm.newPatientLink} variant="ghost" size="sm" icon={UserPlus} className={styles.newPatient}>Cadastrar novo paciente</ButtonLink>}
                         </>}
                 </Card>
                 <Card title={<span className={styles.sectionTitle}><ClipboardList aria-hidden="true"/>Dentista e procedimento</span>}>

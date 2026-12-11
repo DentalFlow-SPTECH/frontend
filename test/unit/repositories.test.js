@@ -61,6 +61,10 @@ test('Agenda usa um intervalo, agrupa consultas e preserva o status durante a re
     assert.equal(updated.clinicId, actor.clinicId);
     assert.equal(updated.scheduledAt, day + 'T10:00:00');
     assert.equal(Object.hasOwn(updated, 'status'), false);
+
+    const historical = { ...appointment, date: day, time: '09:00', scheduledAt: day + 'T09:00:45' };
+    await agenda.update(6, { ...form, time: historical.time, notes: 'Observação atualizada' }, historical);
+    assert.equal(record.mock.calls.at(-1).arguments[1].scheduledAt, historical.scheduledAt);
 });
 
 test('Mapa consulta o dentista vinculado e distingue mapa ausente de falha da API', async t => {

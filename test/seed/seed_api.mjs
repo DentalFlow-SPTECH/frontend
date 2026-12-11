@@ -50,7 +50,7 @@ for (const [index, [name, birthDate, neighborhood]] of patientInputs.entries()) 
 }
 const patient = name => patients.find(p => p.name === name);
 
-// Semana corrente (segunda a sábado) com consultas de manhã e à tarde para os três dentistas.
+// Apenas os horários que ainda estão por vir na semana corrente.
 const today = new Date();
 const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 const plan = [
@@ -66,24 +66,18 @@ const plan = [
     [3, 'Dra. Ana Lima', '13:30', 'Lívia Castro', 'Manutenção do aparelho'], [4, 'Dr. Bruno Reis', '08:00', 'Thiago Lima', 'Restauração'], [4, 'Dra. Ana Lima', '09:30', 'Gabriel Souza', 'Manutenção do aparelho'],
     [4, 'Dra. Júlia Costa', '11:00', 'Renata Barros', 'Clareamento'], [5, 'Dra. Ana Lima', '08:00', 'Fernanda Alves', 'Avaliação'], [5, 'Dr. Bruno Reis', '09:00', 'João Pedro Santos', 'Limpeza'],
 ];
-const todayIndex = (today.getDay() + 6) % 7;
 let created = 0;
 for (const [day, dentistName, time, patientName, procedureName, notes = null] of plan) {
     const date = new Date(monday); date.setDate(monday.getDate() + day);
+    const scheduledAt = `${iso(date)}T${time}:00`;
+    if (new Date(scheduledAt) < new Date()) continue;
     const appointment = await call('POST', '/appointment', {
         clinicId, patientId: patient(patientName).id, dentistId: dentists.find(d => d.name === dentistName).id, procedureId: procedure(procedureName).id,
-        userId: me.id, scheduledAt: `${iso(date)}T${time}:00`, status: 'AGENDADO', notes,
+        userId: me.id, scheduledAt, status: 'AGENDADO', notes,
     });
     created += 1;
-    const minutesOfDay = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-    const nowMinutes = today.getHours() * 60 + today.getMinutes();
-    const past = day < todayIndex || (day === todayIndex && minutesOfDay + 60 < nowMinutes);
-    const status = past ? (patientName === 'Fernanda Alves' ? 'FALTOU' : patientName === 'Sônia Martins' ? 'CANCELADO' : 'CONCLUIDO')
-        : day === todayIndex && minutesOfDay <= nowMinutes ? 'EM_ATENDIMENTO'
-        : (created % 3 === 0 ? 'AGENDADO' : 'CONFIRMADO');
-    if (status === 'AGENDADO') continue;
-    const path = ['CONCLUIDO', 'EM_ATENDIMENTO'].includes(status) ? ['CONFIRMADO', 'EM_ATENDIMENTO', status] : [status];
-    for (const step of [...new Set(path)]) await call('PATCH', `/appointment/${appointment.id}/status?status=${step}`);
+    if (created % 3 !== 0)
+        await call('PATCH', `/appointment/${appointment.id}/status?status=CONFIRMADO`);
 }
 
 await call('POST', '/user', { name: 'Carla Souza', login: 'carla', password: 'senha123', clinicId, dentistId: null, accessLevel: 'RECEPCIONISTA', active: true });

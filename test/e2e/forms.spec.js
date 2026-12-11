@@ -30,6 +30,71 @@ test.describe('formulários integrados', () => {
         await expect(page.getByRole('button', { name: /^Agendar( consulta)?$/ })).toBeEnabled();
     });
 
+    test('recusa uma data anterior ou um horário passado informado no formulário', async ({ page }) => {
+        const db = await useFakeApi(page);
+        const appointments = db.appointments.length;
+        await signIn(page, 'carla', '/agenda/nova?data=2026-10-28&dentista=3&paciente=2');
+        await chooseOption(page, 'Procedimento', 'avalia', /^Avaliação/);
+        await page.getByLabel('Horário', { exact: true }).fill('07:30');
+        const submit = page.getByRole('button', { name: /^Agendar( consulta)?$/ });
+        await submit.click();
+        await expect(page.getByText('Esse horário já passou. Escolha outro horário para a consulta.')).toBeVisible();
+        await page.getByLabel('Data', { exact: true }).fill('2026-10-27');
+        await expect(page.getByRole('region', { name: /Horários livres:/ })).toHaveCount(0);
+        await submit.click();
+        await expect(page.getByText('Escolha uma data a partir de hoje.')).toBeVisible();
+        expect(db.appointments).toHaveLength(appointments);
+    });
+
+    test('mantém data, horário e dentista ao voltar do cadastro de paciente', async ({ page, isMobile }) => {
+        const db = await useFakeApi(page);
+        const date = '2026-10-29';
+        const time = '10:00';
+        if (isMobile) {
+            db.extra = ({ path }) => path === '/dentist/3/schedule' ? {
+                status: 200, body: { data: { workHours: [{ weekday: 4, start: '10:00', end: '12:00' }], blocks: [] } },
+            } : undefined;
+            await signIn(page, 'carla', '/clinica/dentistas/3');
+            await page.getByRole('button', { name: 'Agendar às 10:00 · livre até 12:00' }).click();
+        }
+        else {
+            await signIn(page, 'carla', `/agenda?ver=dia&data=${date}&dentista=3`);
+            const column = page.getByRole('region', { name: /Agenda:/ }).locator(`[data-date="${date}"]`);
+            // A grade começa às 07:00 e usa 80 px por hora no desktop.
+            await column.click({ position: { x: 30, y: 244 } });
+        }
+        const newPatient = page.getByRole('link', { name: 'Cadastrar novo paciente' });
+        const dateInput = page.getByLabel('Data', { exact: true });
+        const timeInput = page.getByLabel('Horário', { exact: true });
+        const dentist = page.getByRole('group', { name: 'Dentista' }).getByRole('button', { name: /Dra. Ana/ });
+        await expect(timeInput).toHaveValue(time);
+        await newPatient.click();
+        await expect(page.getByRole('heading', { name: 'Novo paciente', exact: true })).toBeVisible();
+        await page.getByRole('link', { name: 'Cancelar' }).click();
+        await expect(dateInput).toHaveValue(date);
+        await expect(timeInput).toHaveValue(time);
+        await expect(dentist).toHaveAttribute('aria-pressed', 'true');
+
+        await newPatient.click();
+        const name = 'Marina Alves da Silva';
+        await page.getByLabel('Nome completo').fill(name);
+        await page.getByLabel('CPF').fill('99988877766');
+        await page.getByLabel('CEP', { exact: true }).fill('01001000');
+        await expect(page.getByLabel('Rua', { exact: true })).toHaveValue('Praça da Sé');
+        await page.getByLabel('Número').fill('10');
+        await page.getByRole('button', { name: 'Salvar paciente' }).click();
+        await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+        await expect(dateInput).toHaveValue(date);
+        await expect(timeInput).toHaveValue(time);
+        await expect(dentist).toHaveAttribute('aria-pressed', 'true');
+        await chooseOption(page, 'Procedimento', 'avalia', /^Avaliação/);
+        await page.getByRole('button', { name: /^Agendar( consulta)?$/ }).click();
+        await expect(page.getByText(/Consulta agendada/).first()).toBeVisible();
+        expect(db.appointments.at(-1)).toMatchObject({
+            patientId: db.patients.at(-1).id, dentistId: 3, scheduledAt: `${date}T${time}:00`,
+        });
+    });
+
     test('novo paciente valida campos e mostra o CPF duplicado no próprio campo', async ({ page }) => {
         const db = await useFakeApi(page);
         await signIn(page, 'carla', '/pacientes/novo');

@@ -155,7 +155,9 @@ export function formFromAppointment(appointment) {
     };
 }
 
-export function validateAppointment(form) {
+export const isPastSlot = (date, time, now) => new Date(`${date}T${time}:00`) < now;
+
+export function validateAppointment(form, now) {
     const errors = {};
     if (!form.patientId)
         errors.patientId = 'Escolha o paciente.';
@@ -165,8 +167,12 @@ export function validateAppointment(form) {
         errors.procedureId = 'Escolha o procedimento.';
     if (!form.date)
         errors.date = 'Informe a data.';
+    else if (now && form.date < isoDate(now))
+        errors.date = 'Escolha uma data a partir de hoje.';
     if (!/^\d{2}:\d{2}$/.test(form.time))
         errors.time = 'Informe o horário.';
+    else if (now && !errors.date && isPastSlot(form.date, form.time, now))
+        errors.time = 'Esse horário já passou. Escolha outro horário para a consulta.';
     if (form.notes.length > 255)
         errors.notes = 'Use no máximo 255 caracteres.';
     return errors;
